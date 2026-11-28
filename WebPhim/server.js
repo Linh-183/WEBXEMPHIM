@@ -13,6 +13,11 @@ const FlashSale = require('./models/FlashSale');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+app.set('trust proxy', 1);
+
+if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
+    console.warn('⚠️ WARNING: SESSION_SECRET is not set in production!');
+}
 
 // ==========================================
 // 1. CẤU HÌNH GIAO DIỆN VÀ TÀI NGUYÊN TĨNH
@@ -33,22 +38,60 @@ app.use(express.json());
 app.use(express.text({ type: ['text/*', 'application/json'] }));
 
 // ==========================================
-// 3. CẤU HÌNH SESSION ĐỂ QUẢN LÝ ĐĂNG NHẬP
+// 3. CẤU HÌNH SESSION LƯU MONGODB ĐỂ QUẢN LÝ ĐĂNG NHẬP
 // ==========================================
+let isConnected = false;
+
+const SessionModel = mongoose.model('Session', new mongoose.Schema({
+    _id: String,
+    expires: { type: Date, index: { expires: 0 } },
+    session: mongoose.Schema.Types.Mixed
+}));
+
+class MongoSessionStore extends session.Store {
+    get(sid, cb) {
+        if (!isConnected) return cb(null, null);
+        SessionModel.findOne({ _id: sid, expires: { $gt: new Date() } }).lean()
+            .then(doc => cb(null, doc ? doc.session : null))
+            .catch(err => cb(err));
+    }
+    set(sid, sess, cb) {
+        if (!isConnected) return cb && cb(null);
+        const maxAge = sess?.cookie?.maxAge || 1000 * 60 * 60 * 24;
+        const expires = sess?.cookie?.expires ? new Date(sess.cookie.expires) : new Date(Date.now() + maxAge);
+        SessionModel.findByIdAndUpdate(sid, { _id: sid, expires, session: sess }, { upsert: true })
+            .then(() => cb && cb(null))
+            .catch(err => cb && cb(err));
+    }
+    destroy(sid, cb) {
+        if (!isConnected) return cb && cb(null);
+        SessionModel.deleteOne({ _id: sid })
+            .then(() => cb && cb(null))
+            .catch(err => cb && cb(err));
+    }
+    touch(sid, sess, cb) {
+        this.set(sid, sess, cb);
+    }
+}
+
 app.use(session({
     secret: process.env.SESSION_SECRET || 'cinego_secret_key_sieu_bao_mat_2026',
+    store: new MongoSessionStore(),
     resave: false,
     saveUninitialized: false,
     cookie: { 
         httpOnly: true, // Bảo vệ cookie phiên chống truy cập trộm bằng JavaScript XSS
         sameSite: 'lax', // Phòng chống tấn công CSRF
-        secure: false, // Để false khi chạy localhost, đổi thành true nếu dùng HTTPS trên host thật
+        secure: process.env.NODE_ENV === 'production',
         maxAge: 1000 * 60 * 60 * 24 // Giữ session trong 24 giờ
     }
 }));
 
+// Cache Flash Sale 30 giây để tránh truy vấn MongoDB 4 lần trên mỗi lượt tải trang
+const flashSaleCache = { active: null, upcoming: null, expiresAt: 0 };
+app.locals.clearFlashSaleCache = () => { flashSaleCache.expiresAt = 0; };
+
 // Middleware chuyển dữ liệu người dùng và thông báo toàn cục sang biến cục bộ của Views
-// Giúp mọi file .ejs đều có thể tự động kích hoạt hệ thống CineGo Toast góc phải màn hình
 app.use(async (req, res, next) => {
     res.locals.user = req.session.user || null;
     res.locals.currentPath = req.path || '/';
@@ -61,15 +104,19 @@ app.use(async (req, res, next) => {
 
     if (isConnected) {
         try {
+            if (Date.now() < flashSaleCache.expiresAt) {
+                res.locals.activeFlashSale = flashSaleCache.active;
+                res.locals.upcomingFlashSale = flashSaleCache.upcoming;
+                return next();
+            }
+
             const now = new Date();
-            // 1. Tìm đợt Flash Sale đang diễn ra trong khung giờ hiện tại
             let active = await FlashSale.findOne({
                 isActive: true,
                 startTime: { $lte: now },
                 endTime: { $gte: now }
             }).sort({ startTime: -1 }).lean();
 
-            // Nếu không có trong bảng FlashSale, kiểm tra xem có Voucher Flash Sale nào đang trong khung giờ
             if (!active) {
                 const activeVoucher = await Voucher.findOne({
                     isFlashSale: true,
@@ -90,11 +137,9 @@ app.use(async (req, res, next) => {
                 }
             }
 
-            if (active) {
-                res.locals.activeFlashSale = active;
-            } else {
-                // 2. Tìm đợt Flash Sale sắp diễn ra trong ngày hôm nay
-                let upcoming = await FlashSale.findOne({
+            let upcoming = null;
+            if (!active) {
+                upcoming = await FlashSale.findOne({
                     isActive: true,
                     startTime: { $gt: now }
                 }).sort({ startTime: 1 }).lean();
@@ -117,10 +162,13 @@ app.use(async (req, res, next) => {
                         };
                     }
                 }
-                if (upcoming) {
-                    res.locals.upcomingFlashSale = upcoming;
-                }
             }
+
+            flashSaleCache.active = active || null;
+            flashSaleCache.upcoming = upcoming || null;
+            flashSaleCache.expiresAt = Date.now() + 30000;
+            res.locals.activeFlashSale = flashSaleCache.active;
+            res.locals.upcomingFlashSale = flashSaleCache.upcoming;
         } catch (e) {
             // Không bao giờ để lỗi flash sale chặn luồng tải trang
         }
@@ -142,7 +190,6 @@ if (MONGODB_URI.startsWith('mongodb+srv://')) {
     }
 }
 
-let isConnected = false;
 const connectDB = async () => {
     if (isConnected) return;
     try {
@@ -154,6 +201,9 @@ const connectDB = async () => {
         console.log('✅ KẾT NỐI MONGODB THÀNH CÔNG!');
         // Tự động phân loại toàn bộ voucher đổi bằng điểm thưởng cá nhân (không xuất hiện trên thanh toán chung)
         Voucher.updateMany({ code: { $regex: /^(CINEGO50K-|CINEGO100K-)/i } }, { $set: { isReward: true } }).catch(() => {});
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        Movie.updateMany({ status: 'SapChieu', releaseDate: { $lte: today } }, { $set: { status: 'DangChieu' } }).catch(() => {});
     } catch (err) {
         console.error('❌ LỖI KẾT NỐI MONGODB! Đang tự động kết nối lại sau 5 giây...', err.message);
         setTimeout(connectDB, 5000);

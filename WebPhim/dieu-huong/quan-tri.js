@@ -9,6 +9,7 @@ const FoodCombo = require('../models/FoodCombo');
 const Cinema = require('../models/Cinema');
 const FlashSale = require('../models/FlashSale');
 const SeatConfig = require('../models/SeatConfig');
+const { calculateSeatsPrice } = require('../tien-ich/dat-ve');
 
 // Helper chuẩn hóa giờ chiếu: Luôn bảo đảm định dạng HH:mm có dấu : ở giữa (VD: 21 giờ -> 21:00, 21h -> 21:00, 21 -> 21:00)
 function normalizeTimeSlot(t) {
@@ -42,28 +43,13 @@ function normalizeTimeSlot(t) {
     return t.trim();
 }
 
-// Helper tính toán doanh số thực tế của đơn vé (kể cả khi khách dùng voucher giảm 100% về 0đ hoặc giảm giá lớn)
+// Helper tính toán doanh thu thực thu của đơn vé (theo totalPrice sau giảm giá, giữ nguyên 0đ nếu miễn phí)
 function getTicketRevenue(t) {
     if (!t) return 0;
-    const orig = Number(t.originalPrice) || 0;
-    const tot = Number(t.totalPrice) || 0;
-    const disc = Number(t.discountAmount) || 0;
-    if (orig > 0) return orig;
-    if (tot + disc > 0 && disc > 0) return tot + disc;
-    if (tot > 0) return tot;
-    // Tự động tính lại giá trị đơn nếu vé cũ chưa lưu originalPrice hoặc giảm về 0đ do voucher
-    let seatSum = 0;
-    if (Array.isArray(t.seats) && t.seats.length > 0) {
-        t.seats.forEach(s => {
-            const u = (s || '').toString().toUpperCase();
-            if (u.startsWith('F')) seatSum += 170000;
-            else if (u.startsWith('D') || u.startsWith('E')) seatSum += 95000;
-            else seatSum += 75000;
-        });
+    if (t.totalPrice !== undefined && t.totalPrice !== null && !isNaN(Number(t.totalPrice))) {
+        return Math.max(0, Number(t.totalPrice));
     }
-    const cTotal = Number(t.comboTotal) || 0;
-    const fallback = seatSum + cTotal;
-    return fallback > 0 ? fallback : tot;
+    return calculateSeatsPrice(t.seats) + (Number(t.comboTotal) || 0);
 }
 
 router.get('/', async (req, res) => {
@@ -83,92 +69,77 @@ router.get('/', async (req, res) => {
         // 1. TỔNG SỐ PHIM
         const totalMovies = await Movie.countDocuments();
 
-        // 2. TÍNH TOÁN NGƯỜI DÙNG MỚI (TỐI ƯU TRUY VẤN COUNT)
-        let newUsersCount = 0;
-        if (filter === 'all') {
-            newUsersCount = await User.countDocuments({ vaiTro: 'user' });
-        } else {
-            const userList = await User.find({ vaiTro: 'user' }, '_id createdAt').lean();
-            newUsersCount = userList.filter(u => {
-                const t = u.createdAt ? new Date(u.createdAt).getTime() : u._id.getTimestamp().getTime();
-                return t >= start.getTime() && t <= end.getTime();
-            }).length;
-        }
+        // 2. TÍNH TOÁN NGƯỜI DÙNG MỚI
+        const userQuery = { vaiTro: 'user' };
+        if (filter !== 'all') userQuery.createdAt = { $gte: start, $lte: end };
+        const newUsersCount = await User.countDocuments(userQuery);
 
-        // 3. TÍNH DOANH THU & VÉ BÁN (TỪ CƠ SỞ DỮ LIỆU THỰC TẾ)
-        const allTickets = await Ticket.find({}, 'seats totalPrice originalPrice comboTotal cinema _id movie createdAt').populate('movie', 'title').lean();
-        
-        let filteredTickets = allTickets;
-        if (filter !== 'all') {
-            filteredTickets = allTickets.filter(t => {
-                const time = t.createdAt ? new Date(t.createdAt).getTime() : t._id.getTimestamp().getTime();
-                return time >= start.getTime() && time <= end.getTime();
-            });
-        }
+        // 3. TÍNH DOANH THU, VÉ BÁN, TOP PHIM & TỶ TRỌNG RẠP BẰNG AGGREGATION TRONG MONGODB
+        const dateMatch = filter !== 'all' ? { createdAt: { $gte: start, $lte: end } } : {};
+        const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
 
-        const totalTickets = filteredTickets.reduce((sum, t) => sum + (t.seats ? t.seats.length : 0), 0);
-        const revenueNumber = filteredTickets.reduce((sum, t) => sum + getTicketRevenue(t), 0);
+        const [summaryAgg, topMoviesAgg, cinemaAgg, sevenDayAgg] = await Promise.all([
+            Ticket.aggregate([
+                { $match: dateMatch },
+                { $group: { _id: null, totalTickets: { $sum: { $size: { $ifNull: ['$seats', []] } } }, revenue: { $sum: { $ifNull: ['$totalPrice', 0] } } } }
+            ]),
+            Ticket.aggregate([
+                { $match: { ...dateMatch, movie: { $ne: null } } },
+                { $group: { _id: '$movie', totalSold: { $sum: { $size: { $ifNull: ['$seats', []] } } } } },
+                { $sort: { totalSold: -1 } },
+                { $limit: 5 }
+            ]),
+            Ticket.aggregate([
+                { $match: dateMatch },
+                { $group: { _id: { $toLower: { $ifNull: ['$cinema', ''] } }, rev: { $sum: { $ifNull: ['$totalPrice', 0] } } } }
+            ]),
+            Ticket.aggregate([
+                { $match: { createdAt: { $gte: sevenDaysAgo } } },
+                {
+                    $group: {
+                        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Ho_Chi_Minh' } },
+                        rev: { $sum: { $ifNull: ['$totalPrice', 0] } },
+                        seats: { $sum: { $size: { $ifNull: ['$seats', []] } } }
+                    }
+                }
+            ])
+        ]);
 
-        // 4. TOP PHIM BÁN CHẠY (CHỈ LẤY PHIM CÓ PHÁT SINH VÉ THẬT)
-        const movieSales = {};
-        filteredTickets.forEach(t => {
-            if (t.seats && t.seats.length > 0 && t.movie) {
-                const movieId = (t.movie._id || t.movie).toString();
-                if (!movieSales[movieId]) movieSales[movieId] = 0;
-                movieSales[movieId] += t.seats.length;
-            }
-        });
-        
-        const sortedMovieEntries = Object.entries(movieSales).sort((a, b) => b[1] - a[1]).slice(0, 5);
-        const topMovieIds = sortedMovieEntries.map(([id]) => id);
+        const totalTickets = summaryAgg[0]?.totalTickets || 0;
+        const revenueNumber = summaryAgg[0]?.revenue || 0;
+
+        // 4. TOP PHIM BÁN CHẠY
+        const topMovieIds = topMoviesAgg.map(x => x._id);
         const foundMovies = await Movie.find({ _id: { $in: topMovieIds } }).select('title posterUrl genre').lean();
         const movieMap = new Map(foundMovies.map(m => [m._id.toString(), m]));
+        const topMovies = topMoviesAgg
+            .map(entry => {
+                const m = movieMap.get(String(entry._id));
+                return m ? { title: m.title, posterUrl: m.posterUrl, genre: m.genre, totalSold: entry.totalSold } : null;
+            })
+            .filter(Boolean);
 
-        const topMovies = [];
-        for (let [id, sold] of sortedMovieEntries) {
-            const m = movieMap.get(id);
-            if (m) topMovies.push({ title: m.title, posterUrl: m.posterUrl, genre: m.genre, totalSold: sold });
-        }
-
-        // 5. TÍNH TOÁN DỮ LIỆU BIỂU ĐỒ 7 NGÀY GẦN NHẤT TỪ DB THỰC TẾ (KHÔNG DÙNG DỮ LIỆU ẢO)
+        // 5. DỮ LIỆU BIỂU ĐỒ 7 NGÀY GẦN NHẤT
+        const sevenDayMap = new Map(sevenDayAgg.map(d => [d._id, d]));
         const chartLabels = [];
         const chartRevenueData = [];
         const chartTicketsData = [];
-        
         for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            const dateStr = `${d.getDate()}/${d.getMonth() + 1}`;
-            chartLabels.push(dateStr);
-
-            const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
-            const dayEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).getTime();
-
-            const dayTickets = allTickets.filter(t => {
-                const time = t.createdAt ? new Date(t.createdAt).getTime() : t._id.getTimestamp().getTime();
-                return time >= dayStart && time <= dayEnd;
-            });
-
-            const dayRev = dayTickets.reduce((sum, t) => sum + getTicketRevenue(t), 0);
-            const daySeats = dayTickets.reduce((sum, t) => sum + (t.seats ? t.seats.length : 0), 0);
-
-            // Đổi ra triệu đồng
-            chartRevenueData.push(Number((dayRev / 1000000).toFixed(2)));
-            chartTicketsData.push(daySeats);
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            chartLabels.push(`${d.getDate()}/${d.getMonth() + 1}`);
+            const stat = sevenDayMap.get(ymd);
+            chartRevenueData.push(Number((((stat?.rev) || 0) / 1000000).toFixed(2)));
+            chartTicketsData.push(stat?.seats || 0);
         }
 
-        // 6. TÍNH TOÁN TỶ TRỌNG DOANH THU 3 CỤM RẠP THỰC TẾ
-        let cgvRev = 0;
-        let starlightRev = 0;
-        let dcineRev = 0;
-
-        filteredTickets.forEach(t => {
-            const cName = (t.cinema || '').toLowerCase();
-            const price = getTicketRevenue(t);
-            if (cName.includes('cgv')) cgvRev += price;
-            else if (cName.includes('starlight')) starlightRev += price;
-            else if (cName.includes('dcine') || cName.includes('d-cine')) dcineRev += price;
-            else cgvRev += price;
+        // 6. TỶ TRỌNG DOANH THU 3 CỤM RẠP
+        let cgvRev = 0, starlightRev = 0, dcineRev = 0;
+        cinemaAgg.forEach(c => {
+            const name = c._id || '';
+            if (name.includes('starlight')) starlightRev += c.rev;
+            else if (name.includes('dcine') || name.includes('d-cine')) dcineRev += c.rev;
+            else cgvRev += c.rev;
         });
 
         const totalCinemaRev = cgvRev + starlightRev + dcineRev;
@@ -426,6 +397,7 @@ router.post('/vouchers/add', async (req, res) => {
             maxQuantity: limitQty,
             claimedQuantity: 0
         });
+        req.app.locals.clearFlashSaleCache?.();
         res.redirect('/admin/khuyen-mai?tab=voucher&success=' + encodeURIComponent(`Đã tạo mã voucher "${code.toUpperCase()}" thành công!`));
     } catch (error) { 
         res.redirect('/admin/khuyen-mai?tab=voucher&error=' + encodeURIComponent('Lỗi thêm voucher: ' + error.message)); 
@@ -459,6 +431,7 @@ router.post('/vouchers/sua/:id', async (req, res) => {
             flashEndTime: fEnd,
             maxQuantity: limitQty
         });
+        req.app.locals.clearFlashSaleCache?.();
         res.redirect('/admin/khuyen-mai?tab=voucher&success=' + encodeURIComponent(`Đã cập nhật thông tin voucher "${code.toUpperCase()}"!`));
     } catch (error) { 
         res.redirect('/admin/khuyen-mai?tab=voucher&error=' + encodeURIComponent('Lỗi cập nhật voucher: ' + error.message)); 
@@ -468,6 +441,7 @@ router.post('/vouchers/sua/:id', async (req, res) => {
 router.post('/vouchers/delete/:id', async (req, res) => {
     try { 
         await Voucher.findByIdAndDelete(req.params.id); 
+        req.app.locals.clearFlashSaleCache?.();
         res.redirect('/admin/khuyen-mai?tab=voucher&success=' + encodeURIComponent('Đã xóa voucher khỏi hệ thống!')); 
     } catch (error) { 
         res.redirect('/admin/khuyen-mai?tab=voucher&error=' + encodeURIComponent('Lỗi xóa voucher: ' + error.message)); 
@@ -492,6 +466,7 @@ router.post('/flash-sale/add', async (req, res, next) => {
             description: description ? description.trim() : '',
             isActive: true
         });
+        req.app.locals.clearFlashSaleCache?.();
         res.redirect('/admin/khuyen-mai?tab=flashsale&success=' + encodeURIComponent('Đã tạo chương trình Flash Sale thành công!'));
     } catch (error) { 
         res.redirect('/admin/khuyen-mai?tab=flashsale&error=' + encodeURIComponent('Lỗi tạo Flash Sale: ' + error.message)); 
@@ -505,6 +480,7 @@ router.post('/flash-sale/toggle/:id', async (req, res, next) => {
             fs.isActive = !fs.isActive;
             await fs.save();
         }
+        req.app.locals.clearFlashSaleCache?.();
         res.redirect('/admin/khuyen-mai?tab=flashsale&success=' + encodeURIComponent('Đã cập nhật trạng thái hoạt động của Flash Sale!'));
     } catch (error) { 
         res.redirect('/admin/khuyen-mai?tab=flashsale&error=' + encodeURIComponent('Lỗi cập nhật Flash Sale: ' + error.message)); 
@@ -514,6 +490,7 @@ router.post('/flash-sale/toggle/:id', async (req, res, next) => {
 router.post('/flash-sale/delete/:id', async (req, res, next) => {
     try {
         await FlashSale.findByIdAndDelete(req.params.id);
+        req.app.locals.clearFlashSaleCache?.();
         res.redirect('/admin/khuyen-mai?tab=flashsale&success=' + encodeURIComponent('Đã xóa chương trình Flash Sale thành công!'));
     } catch (error) { 
         res.redirect('/admin/khuyen-mai?tab=flashsale&error=' + encodeURIComponent('Lỗi xóa Flash Sale: ' + error.message)); 
