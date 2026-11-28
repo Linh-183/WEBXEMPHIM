@@ -20,6 +20,10 @@ const ticketSchema = new mongoose.Schema({
 
 ticketSchema.index({ user: 1 });
 ticketSchema.index({ movie: 1, cinema: 1, showDate: 1, showTime: 1 });
+ticketSchema.index(
+    { movie: 1, cinema: 1, showDate: 1, showTime: 1, seats: 1 },
+    { unique: true, partialFilterExpression: { movie: { $type: 'objectId' } } }
+);
 ticketSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('Ticket', ticketSchema);

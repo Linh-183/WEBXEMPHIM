@@ -473,23 +473,35 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
         const checkoutGraceThreshold = new Date(Date.now() - SEAT_CHECKOUT_GRACE_MS);
         const claimedLocks = [];
         for (const s of seatList) {
-            const lockDoc = await SeatLock.findOneAndDelete({
-                movieId: phimId,
-                cinema: selectedCinema,
-                showDate: showDate,
-                showTime: showTime,
-                seat: s,
-                userId: currentUserId,
-                createdAt: { $gte: checkoutGraceThreshold }
-            }).lean();
+            const lockDoc = await SeatLock.findOneAndUpdate(
+                {
+                    movieId: phimId,
+                    cinema: selectedCinema,
+                    showDate: showDate,
+                    showTime: showTime,
+                    seat: s,
+                    userId: currentUserId,
+                    processing: { $ne: true },
+                    createdAt: { $gte: checkoutGraceThreshold }
+                },
+                { $set: { processing: true } },
+                { new: true }
+            ).lean();
             if (!lockDoc) break;
             claimedLocks.push(lockDoc);
         }
 
-        if (claimedLocks.length !== seatList.length) {
+        const releaseProcessingLocks = async () => {
             if (claimedLocks.length > 0) {
-                await SeatLock.insertMany(claimedLocks, { ordered: false }).catch(() => {});
+                await SeatLock.updateMany(
+                    { _id: { $in: claimedLocks.map(l => l._id) } },
+                    { $set: { processing: false } }
+                ).catch(() => {});
             }
+        };
+
+        if (claimedLocks.length !== seatList.length) {
+            await releaseProcessingLocks();
             return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent('Phiên giữ ghế của bạn đã hết hạn hoặc đang được xử lý ở tab khác. Vui lòng chọn lại ghế!')}`);
         }
 
@@ -506,7 +518,7 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
         let appliedDiscount = 0;
         let validVoucherCode = '';
         let voucherToRemoveId = null;
-        const userInDb = await User.findById(req.session.user._id);
+        const userInDb = await User.findById(req.session.user._id).lean();
 
         if (voucherCode && voucherCode.trim()) {
             const upperCode = voucherCode.trim().toUpperCase();
@@ -520,24 +532,24 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
                 || await Ticket.exists({ user: req.session.user._id, voucherCode: upperCode });
 
             if (hasUsed) {
-                await SeatLock.insertMany(claimedLocks, { ordered: false }).catch(() => {});
+                await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Mã voucher ${upperCode} đã được bạn sử dụng trước đó. Mỗi voucher chỉ dùng được 1 lần duy nhất!`)}`);
             }
 
             if (!v) {
-                await SeatLock.insertMany(claimedLocks, { ordered: false }).catch(() => {});
+                await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Mã voucher ${upperCode} không hợp lệ hoặc không tồn tại!`)}`);
             }
             if (v.applicableTo === 'concession') {
-                await SeatLock.insertMany(claimedLocks, { ordered: false }).catch(() => {});
+                await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Mã voucher ${upperCode} chỉ dành riêng cho Bắp Nước & Đồ Ăn, không áp dụng cho vé xem phim!`)}`);
             }
             if (v.expiryDate && new Date(v.expiryDate) < new Date()) {
-                await SeatLock.insertMany(claimedLocks, { ordered: false }).catch(() => {});
+                await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Mã voucher ${upperCode} đã hết hạn sử dụng!`)}`);
             }
             if (expectedBaseTotal < (v.minOrderValue || 0)) {
-                await SeatLock.insertMany(claimedLocks, { ordered: false }).catch(() => {});
+                await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Đơn hàng tối thiểu để áp dụng mã ${upperCode} là ${v.minOrderValue.toLocaleString('vi-VN')}đ`)}`);
             }
 
@@ -555,47 +567,58 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
         const grossOrderValue = expectedBaseTotal;
         const finalDiscountAmount = appliedDiscount;
 
-        const savedTicket = await new Ticket({
-            user: req.session.user._id,
-            movie: phimId,
-            cinema: selectedCinema,
-            showDate: showDate || new Date().toISOString().split('T')[0],
-            showTime: showTime || '19:30',
-            seats: seatList,
-            comboDetails: comboDetails || '',
-            comboTotal: safeComboTotal,
-            originalPrice: grossOrderValue,
-            discountAmount: finalDiscountAmount,
-            voucherCode: validVoucherCode,
-            totalPrice: verifiedTotalPrice,
-            paymentMethod: payment_method || 'vietqr'
-        }).save();
+        let savedTicket;
+        try {
+            savedTicket = await new Ticket({
+                user: req.session.user._id,
+                movie: phimId,
+                cinema: selectedCinema,
+                showDate: showDate || new Date().toISOString().split('T')[0],
+                showTime: showTime || '19:30',
+                seats: seatList,
+                comboDetails: comboDetails || '',
+                comboTotal: safeComboTotal,
+                originalPrice: grossOrderValue,
+                discountAmount: finalDiscountAmount,
+                voucherCode: validVoucherCode,
+                totalPrice: verifiedTotalPrice,
+                paymentMethod: payment_method || 'vietqr'
+            }).save();
+        } catch (saveErr) {
+            await releaseProcessingLocks();
+            if (saveErr && saveErr.code === 11000) {
+                return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent('Rất tiếc! Một trong các ghế bạn chọn vừa được khách hàng khác thanh toán trước.')}`);
+            }
+            throw saveErr;
+        }
 
-        // Cập nhật User một lần duy nhất: gỡ voucher khỏi ví, ghi nhận mã đã dùng, và CỘNG ĐIỂM THƯỞNG
+        // Chỉ xóa SeatLock SAU KHI Ticket đã lưu thành công vào DB
+        await SeatLock.deleteMany({ _id: { $in: claimedLocks.map(l => l._id) } }).catch(() => {});
+
+        // Cập nhật User nguyên tử: gỡ voucher khỏi ví, ghi nhận mã đã dùng, và CỘNG ĐIỂM THƯỞNG
         const earnedPoints = Math.floor(verifiedTotalPrice / 1000);
 
         if (userInDb) {
-            if (validVoucherCode) {
-                if (!userInDb.usedVouchers) userInDb.usedVouchers = [];
-                if (!userInDb.usedVouchers.includes(validVoucherCode)) {
-                    userInDb.usedVouchers.push(validVoucherCode);
-                }
-                if (voucherToRemoveId && Array.isArray(userInDb.vouchers)) {
-                    userInDb.vouchers = userInDb.vouchers.filter(id => id.toString() !== voucherToRemoveId.toString());
+            const userUpdate = {};
+            if (earnedPoints > 0) userUpdate.$inc = { diemTichLuy: earnedPoints };
+            if (validVoucherCode) userUpdate.$addToSet = { usedVouchers: validVoucherCode };
+            if (voucherToRemoveId) userUpdate.$pull = { vouchers: voucherToRemoveId };
+
+            let updatedUser = userInDb;
+            if (Object.keys(userUpdate).length > 0) {
+                updatedUser = await User.findByIdAndUpdate(req.session.user._id, userUpdate, { new: true });
+            }
+            if (updatedUser && earnedPoints > 0) {
+                const pts = updatedUser.diemTichLuy || 0;
+                const newTier = pts >= 1000 ? 'KimCuong' : (pts >= 600 ? 'Vang' : (pts >= 300 ? 'Bac' : 'Dong'));
+                if (updatedUser.hangHoiVien !== newTier) {
+                    updatedUser = await User.findByIdAndUpdate(updatedUser._id, { $set: { hangHoiVien: newTier } }, { new: true });
                 }
             }
-
-            if (earnedPoints > 0) {
-                userInDb.diemTichLuy = (userInDb.diemTichLuy || 0) + earnedPoints;
-                if (userInDb.diemTichLuy >= 1000) userInDb.hangHoiVien = 'KimCuong';
-                else if (userInDb.diemTichLuy >= 600) userInDb.hangHoiVien = 'Vang';
-                else if (userInDb.diemTichLuy >= 300) userInDb.hangHoiVien = 'Bac';
-                else userInDb.hangHoiVien = 'Dong';
+            if (updatedUser) {
+                req.session.user = updatedUser;
+                await new Promise((resolve) => req.session.save(resolve));
             }
-
-            await userInDb.save();
-            req.session.user = userInDb;
-            await new Promise((resolve) => req.session.save(resolve));
         }
 
         // Chuyển hướng trực tiếp đến trang Thẻ Vé Điện Tử có mã QR CineGo Pass
@@ -1188,8 +1211,8 @@ router.post('/api/heartbeat-giu-ghe', async (req, res) => {
     }
 });
 
-// [MỚI] API GIẢI PHÓNG GHẾ GIỮ CHỖ TỨC THÌ (Khi khách rời khỏi trang thanh toán, đóng tab hoặc click link khác)
-router.post('/api/huy-giu-ghe', async (req, res) => {
+// [MỚI] API GIẢI PHÓNG GHẾ GIỮ CHỖ TỨC THÌ (Chỉ chính chủ phiên đăng nhập mới được hủy khóa ghế của mình)
+router.post('/api/huy-giu-ghe', checkLogin, async (req, res) => {
     try {
         let body = req.body;
         if (typeof body === 'string') {
@@ -1201,15 +1224,21 @@ router.post('/api/huy-giu-ghe', async (req, res) => {
             ? seats
             : (typeof seats === 'string' ? seats.split(',').map(s => s.trim()).filter(Boolean) : []);
 
-        const filter = {};
-        if (movieId) filter.movieId = movieId;
+        if (!movieId || seatList.length === 0) {
+            return res.status(400).json({ success: false, message: 'Thiếu thông tin suất chiếu hoặc ghế cần hủy giữ.' });
+        }
+
+        const filter = {
+            movieId,
+            userId: req.session.user._id.toString(),
+            seat: { $in: seatList }
+        };
         if (cinema) {
             const escaped = escapeRegex(cinema);
             filter.cinema = { $regex: new RegExp(`^${escaped}$`, 'i') };
         }
         if (showDate) filter.showDate = showDate;
         if (showTime) filter.showTime = showTime;
-        if (seatList.length > 0) filter.seat = { $in: seatList };
 
         const result = await SeatLock.deleteMany(filter);
         res.json({ success: true, released: result.deletedCount });
@@ -1290,25 +1319,21 @@ router.post('/api/dat-bap-nuoc', async (req, res) => {
         }).save();
 
         if (userId) {
-            if (validVoucherCode) {
-                await User.findByIdAndUpdate(userId, {
-                    $addToSet: { usedVouchers: validVoucherCode }
-                });
-            }
-
-            // Tích điểm cho đơn bắp nước
             const earnedPoints = Math.floor(total / 1000);
-            if (earnedPoints > 0) {
-                const userInDb = await User.findById(userId);
-                if (userInDb) {
-                    userInDb.diemTichLuy = (userInDb.diemTichLuy || 0) + earnedPoints;
-                    if (userInDb.diemTichLuy >= 1000) userInDb.hangHoiVien = 'KimCuong';
-                    else if (userInDb.diemTichLuy >= 600) userInDb.hangHoiVien = 'Vang';
-                    else if (userInDb.diemTichLuy >= 300) userInDb.hangHoiVien = 'Bac';
-                    else userInDb.hangHoiVien = 'Dong';
-                    await userInDb.save();
-                    req.session.user = userInDb;
+            const userUpdate = {};
+            if (validVoucherCode) userUpdate.$addToSet = { usedVouchers: validVoucherCode };
+            if (earnedPoints > 0) userUpdate.$inc = { diemTichLuy: earnedPoints };
+
+            if (Object.keys(userUpdate).length > 0) {
+                let updatedUser = await User.findByIdAndUpdate(userId, userUpdate, { new: true });
+                if (updatedUser && earnedPoints > 0) {
+                    const pts = updatedUser.diemTichLuy || 0;
+                    const newTier = pts >= 1000 ? 'KimCuong' : (pts >= 600 ? 'Vang' : (pts >= 300 ? 'Bac' : 'Dong'));
+                    if (updatedUser.hangHoiVien !== newTier) {
+                        updatedUser = await User.findByIdAndUpdate(userId, { $set: { hangHoiVien: newTier } }, { new: true });
+                    }
                 }
+                if (updatedUser) req.session.user = updatedUser;
             }
         }
 
@@ -1319,36 +1344,6 @@ router.post('/api/dat-bap-nuoc', async (req, res) => {
         });
     } catch (error) {
         console.error("Lỗi đặt bắp nước:", error);
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-router.post('/api/khoa-ghe', async (req, res) => {
-    try {
-        const { movieId, showDate, showTime, seatId, userId, cinema } = req.body;
-        const selectedCinema = cinema || 'CGV Kim Cúc Plaza';
-        const existing = await SeatLock.findOne({ movieId, cinema: selectedCinema, showDate, showTime, seat: seatId });
-        if (existing && existing.userId !== userId) {
-            return res.status(400).json({ success: false, message: "Ghế đang được người khác giữ" });
-        }
-        await SeatLock.findOneAndUpdate(
-            { movieId, cinema: selectedCinema, showDate, showTime, seat: seatId },
-            { userId, createdAt: new Date() },
-            { upsert: true }
-        );
-        res.json({ success: true });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-router.post('/api/mo-khoa-ghe', async (req, res) => {
-    try {
-        const { movieId, showDate, showTime, seatId, userId, cinema } = req.body;
-        const selectedCinema = cinema || 'CGV Kim Cúc Plaza';
-        await SeatLock.deleteOne({ movieId, cinema: selectedCinema, showDate, showTime, seat: seatId, userId });
-        res.json({ success: true });
-    } catch (error) {
         res.status(500).json({ success: false, error: error.message });
     }
 });

@@ -41,9 +41,15 @@ const khachHangCode = fs.readFileSync(path.join(__dirname, 'dieu-huong', 'khach-
 assert(!khachHangCode.includes('resetLink:'), 'POST /quen-mat-khau must never expose resetLink in response');
 assert(!khachHangCode.includes('clientDiscount'), 'Payment route must not accept client-computed discount');
 assert(!khachHangCode.includes('userEmail:'), 'Ticket queries must use user field, not non-existent userEmail');
-assert(khachHangCode.includes('SeatLock.findOneAndDelete'), 'Payment route must atomically claim SeatLock');
+assert(khachHangCode.includes('processing: { $ne: true }'), 'Payment route must atomically lock SeatLock with processing flag before saving Ticket');
+assert(khachHangCode.includes('saveErr.code === 11000'), 'Payment route must handle E11000 duplicate seat error from Ticket unique index');
+assert(khachHangCode.includes("router.post('/api/huy-giu-ghe', checkLogin"), '/api/huy-giu-ghe must require login');
+assert(!khachHangCode.includes("router.post('/api/khoa-ghe'"), 'Dead/racy /api/khoa-ghe route must be removed');
 assert(khachHangCode.includes('$lt: [\'$claimedQuantity\', \'$totalQuantity\']'), 'FlashSale claim must be atomic');
 assert(khachHangCode.includes('diemTichLuy: { $gte: cost }'), 'Points redemption must be atomic');
+
+const ticketModelCode = fs.readFileSync(path.join(__dirname, 'models', 'Ticket.js'), 'utf8');
+assert(ticketModelCode.includes('partialFilterExpression'), 'Ticket model must enforce unique seat per showtime');
 
 const quanTriCode = fs.readFileSync(path.join(__dirname, 'dieu-huong', 'quan-tri.js'), 'utf8');
 assert(quanTriCode.includes('Ticket.aggregate('), 'Admin dashboard must aggregate in MongoDB');
