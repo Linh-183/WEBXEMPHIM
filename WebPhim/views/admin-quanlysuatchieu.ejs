@@ -40,15 +40,11 @@
         <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase mb-1.5 whitespace-nowrap truncate">Rạp &amp; Phòng</label>
         <select id="scRoom" onchange="filterShowtimesTable()" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
           <option value="">-- Tất cả rạp &amp; phòng --</option>
-          <option value="CGV Kim Cúc Plaza|Phòng 1">CGV Kim Cúc - Phòng 1</option>
-          <option value="CGV Kim Cúc Plaza|Phòng 2">CGV Kim Cúc - Phòng 2</option>
-          <option value="CGV Kim Cúc Plaza|Phòng 3">CGV Kim Cúc - Phòng 3</option>
-          <option value="Starlight Nguyễn Kim|Phòng 1">Starlight - Phòng 1</option>
-          <option value="Starlight Nguyễn Kim|Phòng 2">Starlight - Phòng 2</option>
-          <option value="Starlight Nguyễn Kim|Phòng 3">Starlight - Phòng 3</option>
-          <option value="DCine Quy Nhơn|Phòng 1">DCine - Phòng 1</option>
-          <option value="DCine Quy Nhơn|Phòng 2">DCine - Phòng 2</option>
-          <option value="DCine Quy Nhơn|Phòng 3">DCine - Phòng 3</option>
+          <% ['CGV Kim Cúc Plaza', 'Starlight Nguyễn Kim', 'DCine Quy Nhơn'].forEach(function(cName) { %>
+            <% ['Phòng 1', 'Phòng 2', 'Phòng 3', 'Phòng 4', 'Phòng 5', 'Phòng 6'].forEach(function(rName) { %>
+              <option value="<%= cName %>|<%= rName %>"><%= cName.split(' ')[0] %> - <%= rName %></option>
+            <% }); %>
+          <% }); %>
         </select>
       </div>
 

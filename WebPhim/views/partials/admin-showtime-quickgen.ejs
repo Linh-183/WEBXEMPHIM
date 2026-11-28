@@ -41,17 +41,13 @@
     </label>
   </div>
 
-  <div class="flex flex-wrap items-center gap-4 text-xs">
+  <div class="flex flex-wrap items-center gap-3 text-xs">
     <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">Phòng chiếu:</span>
-    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
-      <input type="checkbox" class="qg-room accent-[#BA2D27]" value="Phòng 1" checked onchange="updateQuickGenPreview()" /> Phòng 1
-    </label>
-    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
-      <input type="checkbox" class="qg-room accent-[#BA2D27]" value="Phòng 2" onchange="updateQuickGenPreview()" /> Phòng 2
-    </label>
-    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
-      <input type="checkbox" class="qg-room accent-[#BA2D27]" value="Phòng 3" onchange="updateQuickGenPreview()" /> Phòng 3
-    </label>
+    <% ['Phòng 1', 'Phòng 2', 'Phòng 3', 'Phòng 4', 'Phòng 5', 'Phòng 6'].forEach(function(rName, idx) { %>
+      <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+        <input type="checkbox" class="qg-room accent-[#BA2D27]" value="<%= rName %>" <%= idx === 0 ? 'checked' : '' %> onchange="updateQuickGenPreview()" /> <%= rName %>
+      </label>
+    <% }); %>
   </div>
 
   <div class="space-y-2">
