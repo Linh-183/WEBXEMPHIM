@@ -185,6 +185,42 @@
     })();
   </script>
 
+  <!-- Floating Flash Sale Widget (Góc dưới trái, không đè Toast góc phải) -->
+  <%
+    const fsWidget = (typeof activeFlashSale !== 'undefined' && activeFlashSale) ? activeFlashSale : ((typeof upcomingFlashSale !== 'undefined' && upcomingFlashSale) ? upcomingFlashSale : null);
+    const fsIsActive = (typeof activeFlashSale !== 'undefined' && Boolean(activeFlashSale));
+  %>
+  <% if (fsWidget && (typeof currentPath === 'undefined' || currentPath !== '/flash-sale')) {
+       const wStart = new Date(fsWidget.startTime).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+       const wEnd = new Date(fsWidget.endTime).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+       const wRem = Math.max(0, (fsWidget.totalQuantity || 50) - (fsWidget.claimedQuantity || 0));
+  %>
+    <div id="cinegoFlashFloatingWidget" class="fixed bottom-5 left-5 z-50 bg-[#121316] text-white border-2 <%= fsIsActive ? 'border-[#BA2D27]' : 'border-[#A6853B]' %> shadow-2xl p-3.5 w-[270px] space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="px-2 py-0.5 text-[10px] font-['JetBrains_Mono'] font-bold uppercase <%= fsIsActive ? 'bg-[#BA2D27] text-white' : 'bg-[#A6853B] text-[#121316]' %>">
+          <%= fsIsActive ? '⚡ FLASH SALE' : '⚡ SẮP MỞ BÁN' %>
+        </span>
+        <button type="button" onclick="document.getElementById('cinegoFlashFloatingWidget').style.display='none'; sessionStorage.setItem('hide_flash_widget','1');" class="text-white/60 hover:text-white text-sm leading-none px-1" title="Đóng">✕</button>
+      </div>
+      <div class="text-xs font-bold text-[#FAF8F5] leading-snug line-clamp-2"><%= fsWidget.title %></div>
+      <div class="text-[11px] font-['JetBrains_Mono'] text-white/75 flex items-center justify-between">
+        <span><%= wStart %> – <%= wEnd %></span>
+        <% if (fsIsActive) { %>
+          <span class="text-amber-300 font-bold">Còn <%= wRem %>/<%= fsWidget.totalQuantity || 50 %></span>
+        <% } %>
+      </div>
+      <a href="/flash-sale" class="block w-full text-center py-2 text-[11px] font-['JetBrains_Mono'] font-bold uppercase tracking-wider transition-colors <%= fsIsActive ? 'bg-[#BA2D27] hover:bg-[#8E1F1A] text-white' : 'bg-white hover:bg-[#FAF8F5] text-[#121316]' %>">
+        <%= fsIsActive ? 'Săn Vé Ngay →' : 'Xem Chi Tiết →' %>
+      </a>
+    </div>
+    <script>
+      if (sessionStorage.getItem('hide_flash_widget') === '1') {
+        var fw = document.getElementById('cinegoFlashFloatingWidget');
+        if (fw) fw.style.display = 'none';
+      }
+    </script>
+  <% } %>
+
   <!-- Main client JavaScripts -->
   <script src="/js/cinego-toast.js?v=6.0"></script>
   <script src="/js/cinego-main.js?v=5.0"></script>
