@@ -87,22 +87,9 @@
     return (p[0] || 0) * 60 + (p[1] || 0);
   }
 
-  function filterNonOverlappingTimes(times, duration) {
-    var gap = duration + 15;
-    var sorted = times.slice().sort(function(a, b) { return toMinQG(a) - toMinQG(b); });
-    var valid = [];
-    sorted.forEach(function(t) {
-      var m = toMinQG(t);
-      if (valid.length === 0 || m - toMinQG(valid[valid.length - 1]) >= gap) {
-        valid.push(t);
-      }
-    });
-    return valid;
-  }
-
   function autoSpaceShowtimes() {
     var dur = getMovieDurationMinutes();
-    var step = Math.ceil((dur + 15) / 5) * 5; // Làm tròn bội số 5 phút
+    var step = Math.ceil((dur + 15) / 5) * 5;
     var slots = [];
     for (var cur = 8 * 60 + 30; cur <= 22 * 60 + 15; cur += step) {
       var hh = String(Math.floor(cur / 60)).padStart(2, '0');
@@ -119,12 +106,11 @@
     var days = parseInt(document.getElementById('qgDays').value, 10) || 1;
     var cinemas = Array.from(document.querySelectorAll('.qg-cinema:checked')).map(function(el) { return el.value; });
     var rooms = Array.from(document.querySelectorAll('.qg-room:checked')).map(function(el) { return el.value; });
-    var rawTimes = Array.from(document.querySelectorAll('.qg-time:checked')).map(function(el) { return el.value; });
+    var times = Array.from(document.querySelectorAll('.qg-time:checked')).map(function(el) { return el.value; });
     var customRaw = (document.getElementById('qgCustomTimes').value || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
-    customRaw.forEach(function(t) { if (rawTimes.indexOf(t) === -1) rawTimes.push(t); });
-    var dur = getMovieDurationMinutes();
-    var times = filterNonOverlappingTimes(rawTimes, dur);
-    return { startStr: startStr, days: days, cinemas: cinemas, rooms: rooms, times: times, rawCount: rawTimes.length, duration: dur };
+    customRaw.forEach(function(t) { if (times.indexOf(t) === -1) times.push(t); });
+    times.sort(function(a, b) { return toMinQG(a) - toMinQG(b); });
+    return { startStr: startStr, days: days, cinemas: cinemas, rooms: rooms, times: times };
   }
 
   function updateQuickGenPreview() {
@@ -136,8 +122,7 @@
       box.textContent = 'Vui lòng chọn ngày bắt đầu, ít nhất 1 cụm rạp, 1 phòng và 1 giờ chiếu.';
       return;
     }
-    var skippedNote = cfg.rawCount > cfg.times.length ? (' (đã tự bỏ ' + (cfg.rawCount - cfg.times.length) + ' giờ trùng theo ' + cfg.duration + 'p + 15p dọn phòng)') : '';
-    box.textContent = 'Dự kiến tạo: ' + cfg.days + ' ngày × ' + cfg.cinemas.length + ' rạp × ' + cfg.rooms.length + ' phòng = ' + totalRows + ' dòng (' + cfg.times.length + ' suất/ngày: ' + cfg.times.join(', ') + ')' + skippedNote + '.';
+    box.textContent = 'Dự kiến tạo: ' + cfg.days + ' ngày × ' + cfg.cinemas.length + ' rạp × ' + cfg.rooms.length + ' phòng = ' + totalRows + ' dòng (' + cfg.times.length + ' suất/ngày: ' + cfg.times.join(', ') + ').';
   }
 
   function applyTimePreset(list) {

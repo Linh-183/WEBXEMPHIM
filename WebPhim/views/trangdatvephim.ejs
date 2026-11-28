@@ -248,67 +248,65 @@
               </div>
             </div>
 
-            <!-- 3 Ô: Rạp (Nhấn vào là chọn được) - Ngày - Giờ (Khung vuông vức) -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-3">
-              
-              <!-- Ô 1: Rạp Chiếu (Vuông vức, nhấn chọn rạp dễ dàng) -->
-              <div class="bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#E5E0D5] hover:border-[#BA2D27]/40 p-3 relative cursor-pointer transition-all select-none" onclick="toggleCinemaDropdown(event)">
-                <div class="flex items-center justify-between text-[10.5px] font-bold text-[#6B7280] uppercase mb-1">
-                  <span>RẠP & PHÒNG CHIẾU</span>
-                  <span class="text-[#BA2D27] font-bold text-[11px]">
-                    ĐỔI RẠP ▾
-                  </span>
-                </div>
-                <div class="font-black text-sm text-[#111827] truncate mt-1" id="labelSelectedCinema">CGV Kim Cúc Plaza</div>
+            <!-- 3 Bước chọn rõ ràng, nút lớn dễ bấm (UI/UX Pro Max: >=44px touch target) -->
+            <div class="space-y-4 pt-4">
 
-                <!-- Dropdown chọn rạp nổi bật (vuông vức) -->
-                <div id="cinemaDropdownList" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-[#E5E0D5] shadow-2xl z-30 py-1 overflow-hidden">
-                  <div onclick="selectCinema('CGV Kim Cúc Plaza', event)" class="cinema-option-btn w-full px-3.5 py-2.5 text-xs text-left hover:bg-[#FAF8F5] flex items-center justify-between text-[#BA2D27] font-bold border-b border-[#F3EFE6]">
+              <!-- BƯỚC 1: CHỌN CỤM RẠP (Hiển thị trực tiếp 3 rạp, không cần mở dropdown) -->
+              <div class="bg-[#FAF8F5] border border-[#E5E0D5] p-3.5 space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-bold text-[#6B7280] uppercase tracking-wider">
+                  <span>1. Chọn Cụm Rạp Chiếu</span>
+                  <span class="text-[#121316]" id="labelSelectedCinema">CGV Kim Cúc Plaza</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button type="button" onclick="selectCinema('CGV Kim Cúc Plaza', event)" class="cinema-option-btn min-h-[44px] px-4 py-2.5 text-xs font-bold border transition-all text-left flex items-center justify-between bg-[#121316] text-white border-[#121316]">
                     <span>CGV Kim Cúc Plaza</span>
-                  </div>
-                  <div onclick="selectCinema('Starlight Nguyễn Kim', event)" class="cinema-option-btn w-full px-3.5 py-2.5 text-xs text-left hover:bg-[#FAF8F5] flex items-center justify-between text-[#374151] font-semibold border-b border-[#F3EFE6]">
+                    <span class="text-[10px] opacity-80">✓</span>
+                  </button>
+                  <button type="button" onclick="selectCinema('Starlight Nguyễn Kim', event)" class="cinema-option-btn min-h-[44px] px-4 py-2.5 text-xs font-semibold border transition-all text-left flex items-center justify-between bg-white text-[#374151] border-[#E5E0D5] hover:border-[#BA2D27]">
                     <span>Starlight Nguyễn Kim</span>
-                  </div>
-                  <div onclick="selectCinema('DCine Quy Nhơn', event)" class="cinema-option-btn w-full px-3.5 py-2.5 text-xs text-left hover:bg-[#FAF8F5] flex items-center justify-between text-[#374151] font-semibold">
+                    <span class="text-[10px] opacity-0">✓</span>
+                  </button>
+                  <button type="button" onclick="selectCinema('DCine Quy Nhơn', event)" class="cinema-option-btn min-h-[44px] px-4 py-2.5 text-xs font-semibold border transition-all text-left flex items-center justify-between bg-white text-[#374151] border-[#E5E0D5] hover:border-[#BA2D27]">
                     <span>DCine Quy Nhơn</span>
-                  </div>
+                    <span class="text-[10px] opacity-0">✓</span>
+                  </button>
                 </div>
               </div>
 
-              <!-- Ô 2: Chọn Ngày Chiếu (Khung vuông vức) -->
-              <div class="bg-[#FAF8F5] border border-[#E5E0D5] p-3">
-                <div class="flex items-center justify-between text-[10.5px] font-bold text-[#6B7280] uppercase mb-1">
-                  <span>CHỌN NGÀY CHIẾU</span>
-                  <span class="text-[10px] text-[#6B7280]">Tháng <%= monthNow %></span>
+              <!-- BƯỚC 2: CHỌN NGÀY CHIẾU (Nút lớn, không bị thanh cuộn che) -->
+              <div class="bg-[#FAF8F5] border border-[#E5E0D5] p-3.5 space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-bold text-[#6B7280] uppercase tracking-wider">
+                  <span>2. Chọn Ngày Chiếu</span>
+                  <span class="text-[#6B7280]">Tháng <%= monthNow %></span>
                 </div>
-                <div class="flex items-center gap-1.5 overflow-x-auto py-0.5 pb-1 no-scrollbar" id="datePillsContainer">
+                <div class="flex flex-wrap items-center gap-2" id="datePillsContainer">
                   <% 
                     for (let i = 0; i < 7; i++) { 
                       const d = new Date(todayBooking);
                       d.setDate(todayBooking.getDate() + i);
                       const isToday = (i === 0);
                       const isTomorrow = (i === 1);
-                      const dayName = isToday ? 'H.NAY' : (isTomorrow ? 'N.MAI' : daysOfWeekVi[d.getDay()]);
-                      const dateStr = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }).replace('/', '-');
+                      const dayName = isToday ? 'Hôm nay' : (isTomorrow ? 'Ngày mai' : daysOfWeekVi[d.getDay()]);
+                      const dateStr = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
                       const fullIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                   %>
                     <button type="button" 
                             onclick="selectDate('<%= fullIso %>', '<%= dayName %> <%= dateStr %>', this)" 
-                            class="date-pill-btn px-2.5 py-1 text-center transition-all cursor-pointer shrink-0 select-none <%= isToday ? 'bg-[#BA2D27] text-white font-bold shadow-xs' : 'bg-white text-[#374151] border border-[#E5E0D5] hover:border-[#BA2D27]' %>" 
+                            class="date-pill-btn min-h-[44px] min-w-[82px] px-3.5 py-2 text-center transition-all cursor-pointer select-none <%= isToday ? 'bg-[#BA2D27] text-white font-bold shadow-sm border border-[#BA2D27]' : 'bg-white text-[#374151] border border-[#E5E0D5] hover:border-[#BA2D27]' %>" 
                             data-iso="<%= fullIso %>">
-                      <div class="text-[9px] uppercase <%= isToday ? 'text-white/90' : 'text-[#6B7280]' %> leading-none"><%= dayName %></div>
-                      <div class="text-[11px] font-bold mt-0.5 leading-none"><%= dateStr %></div>
+                      <div class="text-[10px] uppercase <%= isToday ? 'text-white/90' : 'text-[#6B7280]' %> leading-tight"><%= dayName %></div>
+                      <div class="text-xs font-bold mt-0.5 leading-tight"><%= dateStr %></div>
                     </button>
                   <% } %>
                 </div>
               </div>
 
-              <!-- Ô 3: Giờ Chiếu (Khung vuông vức) -->
-              <div class="bg-[#FAF8F5] border border-[#E5E0D5] p-3">
-                <div class="flex items-center justify-between text-[10.5px] font-bold text-[#6B7280] uppercase mb-1">
-                  <span>GIỜ CHIẾU</span>
+              <!-- BƯỚC 3: CHỌN GIỜ CHIẾU (Nút to rõ, hiển thị đủ toàn bộ suất) -->
+              <div class="bg-[#FAF8F5] border border-[#E5E0D5] p-3.5 space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-bold text-[#6B7280] uppercase tracking-wider">
+                  <span>3. Chọn Giờ Chiếu</span>
                 </div>
-                <div class="flex items-center gap-1.5 flex-wrap overflow-y-auto max-h-[56px]" id="timeOptionsList">
+                <div class="flex items-center gap-2.5 flex-wrap" id="timeOptionsList">
                   <!-- Rendered via JS -->
                 </div>
               </div>
@@ -626,17 +624,6 @@
 
   const normCin = (s) => (s || '').toString().toLowerCase().replace(/[^a-z0-9]/g, '');
 
-  function toggleCinemaDropdown(e) {
-    if (e) e.stopPropagation();
-    const dd = document.getElementById('cinemaDropdownList');
-    if (dd) dd.classList.toggle('hidden');
-  }
-
-  document.addEventListener('click', () => {
-    const dd = document.getElementById('cinemaDropdownList');
-    if (dd) dd.classList.add('hidden');
-  });
-
   function selectCinema(name, e) {
     if (e) e.stopPropagation();
     selectedCinema = name;
@@ -645,17 +632,15 @@
     document.getElementById('input_cinema').value = name;
     
     document.querySelectorAll('.cinema-option-btn').forEach(btn => {
+      const check = btn.querySelector('span:last-child');
       if (btn.innerText.includes(name)) {
-        btn.classList.add('text-[#BA2D27]', 'font-bold');
-        btn.classList.remove('text-[#374151]', 'font-semibold');
+        btn.className = 'cinema-option-btn min-h-[44px] px-4 py-2.5 text-xs font-bold border transition-all text-left flex items-center justify-between bg-[#121316] text-white border-[#121316]';
+        if (check) check.className = 'text-[10px] opacity-90';
       } else {
-        btn.classList.remove('text-[#BA2D27]', 'font-bold');
-        btn.classList.add('text-[#374151]', 'font-semibold');
+        btn.className = 'cinema-option-btn min-h-[44px] px-4 py-2.5 text-xs font-semibold border transition-all text-left flex items-center justify-between bg-white text-[#374151] border-[#E5E0D5] hover:border-[#BA2D27]';
+        if (check) check.className = 'text-[10px] opacity-0';
       }
     });
-
-    const dd = document.getElementById('cinemaDropdownList');
-    if (dd) dd.classList.add('hidden');
 
     selectedSeats = [];
     seatTotal = 0;
@@ -668,15 +653,15 @@
     document.getElementById('input_showDate').value = dateIso;
 
     document.querySelectorAll('.date-pill-btn').forEach(b => {
-      b.className = 'date-pill-btn px-2.5 py-1 text-center transition-all cursor-pointer shrink-0 select-none bg-white text-[#374151] border border-[#E5E0D5] hover:border-[#BA2D27]';
+      b.className = 'date-pill-btn min-h-[44px] min-w-[82px] px-3.5 py-2 text-center transition-all cursor-pointer select-none bg-white text-[#374151] border border-[#E5E0D5] hover:border-[#BA2D27]';
       const dName = b.querySelector('div:first-child');
-      if (dName) dName.className = 'text-[9px] uppercase text-[#6B7280] leading-none';
+      if (dName) dName.className = 'text-[10px] uppercase text-[#6B7280] leading-tight';
     });
 
     if (btnEl) {
-      btnEl.className = 'date-pill-btn px-2.5 py-1 text-center transition-all cursor-pointer shrink-0 select-none bg-[#BA2D27] text-white font-bold shadow-xs';
+      btnEl.className = 'date-pill-btn min-h-[44px] min-w-[82px] px-3.5 py-2 text-center transition-all cursor-pointer select-none bg-[#BA2D27] text-white font-bold shadow-sm border border-[#BA2D27]';
       const dName = btnEl.querySelector('div:first-child');
-      if (dName) dName.className = 'text-[9px] uppercase text-white/90 leading-none';
+      if (dName) dName.className = 'text-[10px] uppercase text-white/90 leading-tight';
     }
 
     selectedSeats = [];
@@ -739,7 +724,7 @@
 
       if (isPast) {
         btn.disabled = true;
-        btn.className = 'px-2.5 py-1 text-xs font-semibold bg-[#F3EFE6] border border-[#E5E0D5] text-[#9CA3AF] cursor-not-allowed select-none';
+        btn.className = 'min-h-[44px] px-4 py-2 text-xs font-semibold bg-[#F3EFE6] border border-[#E5E0D5] text-[#9CA3AF] cursor-not-allowed select-none';
         btn.innerText = tStr;
         btn.title = 'Suất chiếu này đã qua giờ chiếu';
       } else {
@@ -749,8 +734,8 @@
           selectedTime = tStr;
         }
         btn.className = isCurrent
-          ? 'time-pill-btn px-2.5 py-1 text-xs font-bold bg-[#BA2D27] text-white border border-[#BA2D27] shadow-xs cursor-pointer select-none transition-all'
-          : 'time-pill-btn px-2.5 py-1 text-xs font-semibold bg-white text-[#374151] border border-[#E5E0D5] hover:border-[#BA2D27] cursor-pointer select-none transition-all';
+          ? 'time-pill-btn min-h-[44px] px-4 py-2 text-xs font-bold bg-[#BA2D27] text-white border border-[#BA2D27] shadow-sm cursor-pointer select-none transition-all'
+          : 'time-pill-btn min-h-[44px] px-4 py-2 text-xs font-semibold bg-white text-[#374151] border border-[#E5E0D5] hover:border-[#BA2D27] cursor-pointer select-none transition-all';
         btn.innerText = tStr;
         btn.onclick = () => selectTime(tStr, btn);
       }
@@ -763,7 +748,7 @@
         selectedTime = firstValid;
         const targetBtn = listEl.querySelector(`button[data-time="${firstValid}"]`);
         if (targetBtn) {
-          targetBtn.className = 'time-pill-btn px-2.5 py-1 text-xs font-bold bg-[#BA2D27] text-white border border-[#BA2D27] shadow-xs cursor-pointer select-none transition-all';
+          targetBtn.className = 'time-pill-btn min-h-[44px] px-4 py-2 text-xs font-bold bg-[#BA2D27] text-white border border-[#BA2D27] shadow-sm cursor-pointer select-none transition-all';
         }
       } else {
         selectedTime = '';
@@ -781,7 +766,7 @@
     document.getElementById('sideShowtime').innerText = `${selectedTime} | ${selectedDate}`;
 
     document.querySelectorAll('.time-pill-btn').forEach(b => {
-      b.className = 'time-pill-btn px-2.5 py-1 text-xs font-semibold bg-white text-[#374151] border border-[#E5E0D5] hover:border-[#BA2D27] cursor-pointer select-none transition-all';
+      b.className = 'time-pill-btn min-h-[44px] px-4 py-2 text-xs font-semibold bg-white text-[#374151] border border-[#E5E0D5] hover:border-[#BA2D27] cursor-pointer select-none transition-all';
     });
     if (btnEl) {
       btnEl.className = 'time-pill-btn px-2.5 py-1 text-xs font-bold bg-[#BA2D27] text-white border border-[#BA2D27] shadow-xs cursor-pointer select-none transition-all';
