@@ -18,7 +18,8 @@
     "express": "^5.2.1",
     "express-session": "^1.19.0",
     "mongoose": "^9.3.2",
-    "node-cron": "^4.2.1"
+    "node-cron": "^4.2.1",
+    "nodemailer": "^10.6.1"
   },
   "devDependencies": {
     "@tailwindcss/container-queries": "^0.1.1",

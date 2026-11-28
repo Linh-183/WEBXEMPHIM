@@ -4,6 +4,7 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
+const nodemailer = require('nodemailer');
 const Movie = require('../models/Movie');
 const User = require('../models/User'); 
 const Ticket = require('../models/Ticket'); 
@@ -1706,6 +1707,9 @@ router.post('/dang-ky', async (req, res) => {
         });
     } catch (error) { 
         console.error("Lỗi đăng ký:", error);
+        if (error && error.code === 11000) {
+            return res.render('trangdangky', { error: 'Địa chỉ email này đã được sử dụng. Mỗi email chỉ đăng ký được 1 tài khoản!', formData: req.body, returnTo: req.body.returnTo || '' });
+        }
         res.render('trangdangky', { error: 'Lỗi đăng ký: ' + error.message, formData: req.body, returnTo: req.body.returnTo || '' }); 
     }
 });
@@ -1751,34 +1755,135 @@ router.get('/dang-xuat', (req, res) => {
     });
 });
 
+async function sendResetOtpEmail(toEmail, otpCode) {
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASS;
+    if (!smtpUser || !smtpPass) {
+        return { sent: false, reason: 'missing_config' };
+    }
+    const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: { user: smtpUser, pass: smtpPass }
+    });
+    await transporter.sendMail({
+        from: `"CineGo Cinema" <${smtpUser}>`,
+        to: toEmail,
+        subject: '[CineGo] Mã xác nhận đặt lại mật khẩu',
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E5E0D5; background: #FAF8F5;">
+                <h2 style="color: #121316; margin-top: 0;">CINEGO — Khôi phục mật khẩu</h2>
+                <p style="color: #474A54; font-size: 14px;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${toEmail}</strong>.</p>
+                <p style="color: #474A54; font-size: 14px;">Mã xác nhận 6 số của bạn (có hiệu lực trong <strong>15 phút</strong>):</p>
+                <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #BA2D27; background: #FFFFFF; border: 2px solid #121316; padding: 14px; text-align: center; margin: 16px 0;">
+                    ${otpCode}
+                </div>
+                <p style="color: #7A7E8B; font-size: 12px;">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>
+            </div>
+        `
+    });
+    return { sent: true };
+}
+
 router.post('/quen-mat-khau', async (req, res) => {
     try {
         const { email } = req.body;
-        if (!email || !email.trim()) {
+        const normalizedEmail = (email || '').toLowerCase().trim();
+        if (!normalizedEmail) {
             return res.render('trangquenmkhau', { error: 'Vui lòng nhập địa chỉ email!', success: null, email: '' });
         }
 
-        const user = await User.findOne({ email: email.toLowerCase().trim() });
+        const user = await User.findOne({ email: normalizedEmail });
         if (user) {
-            const token = crypto.randomBytes(24).toString('hex');
-            user.resetPasswordToken = token;
+            const otp = String(crypto.randomInt(100000, 1000000));
+            user.resetPasswordToken = crypto.createHash('sha256').update(otp).digest('hex');
             user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 phút hiệu lực
             await user.save();
 
-            // shortcut: Chưa cấu hình SMTP gửi mail nên chỉ log link ở dev; không bao giờ trả resetLink ra HTTP response
-            if (process.env.NODE_ENV !== 'production') {
-                console.info(`[DEV RESET LINK] ${user.email}: /dat-lai-mat-khau/${token}`);
+            const mailResult = await sendResetOtpEmail(user.email, otp);
+            if (!mailResult.sent) {
+                if (process.env.NODE_ENV !== 'production') {
+                    console.info(`[DEV OTP] ${user.email}: ${otp}`);
+                } else {
+                    return res.render('trangquenmkhau', {
+                        error: 'Hệ thống chưa cấu hình Gmail gửi mã (SMTP_USER / SMTP_PASS). Vui lòng liên hệ quản trị viên!',
+                        success: null,
+                        email: normalizedEmail
+                    });
+                }
             }
         }
 
-        res.render('trangquenmkhau', { 
-            success: 'Nếu email tồn tại trong hệ thống, yêu cầu khôi phục mật khẩu đã được ghi nhận. Vui lòng liên hệ quản trị viên hoặc kiểm tra email.', 
-            error: null, 
-            email 
-        });
+        return res.redirect(`/dat-lai-mat-khau?email=${encodeURIComponent(normalizedEmail)}&success=${encodeURIComponent('Nếu email tồn tại trong hệ thống, mã xác nhận 6 số đã được gửi tới hộp thư của bạn (hiệu lực 15 phút).')}`);
     } catch (error) { 
         console.error("Lỗi quên mật khẩu:", error);
-        res.render('trangquenmkhau', { error: 'Lỗi hệ thống: ' + error.message, success: null, email: req.body.email || '' }); 
+        res.render('trangquenmkhau', { error: 'Không thể gửi email xác nhận: ' + error.message, success: null, email: req.body.email || '' }); 
+    }
+});
+
+router.get('/dat-lai-mat-khau', (req, res) => {
+    res.render('trangdatlaimk', {
+        token: '',
+        email: req.query.email || '',
+        success: req.query.success || null,
+        error: req.query.error || null,
+        title: 'Nhập Mã Xác Nhận & Đặt Lại Mật Khẩu — CineGo'
+    });
+});
+
+router.post('/dat-lai-mat-khau', async (req, res) => {
+    try {
+        const { email, otp, newPassword, confirmPassword } = req.body;
+        const normalizedEmail = (email || '').toLowerCase().trim();
+        const cleanOtp = (otp || '').trim();
+
+        const renderOtpErr = (msg) => res.render('trangdatlaimk', {
+            token: '',
+            email: normalizedEmail,
+            success: null,
+            error: msg,
+            title: 'Nhập Mã Xác Nhận & Đặt Lại Mật Khẩu — CineGo'
+        });
+
+        if (!normalizedEmail || !/^\d{6}$/.test(cleanOtp)) {
+            return renderOtpErr('Vui lòng nhập đúng email và mã xác nhận gồm 6 chữ số.');
+        }
+
+        const otpHash = crypto.createHash('sha256').update(cleanOtp).digest('hex');
+        const user = await User.findOne({
+            email: normalizedEmail,
+            resetPasswordToken: otpHash,
+            resetPasswordExpires: { $gt: Date.now() }
+        });
+
+        if (!user) {
+            return renderOtpErr('Mã xác nhận không đúng hoặc đã hết hạn (quá 15 phút).');
+        }
+
+        const pwCheck = validatePasswordStrength(newPassword);
+        if (!pwCheck.valid) return renderOtpErr(pwCheck.message);
+        if (newPassword !== confirmPassword) return renderOtpErr('Mật khẩu mới và xác nhận mật khẩu không khớp!');
+
+        user.matKhau = await bcrypt.hash(newPassword, 10);
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpires = undefined;
+        await user.save();
+
+        res.render('trangdangnhap', {
+            success: 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập với mật khẩu mới.',
+            error: null,
+            warning: null,
+            email: user.email,
+            returnTo: ''
+        });
+    } catch (error) {
+        console.error("Lỗi xác nhận OTP đặt lại mật khẩu:", error);
+        res.render('trangdatlaimk', {
+            token: '',
+            email: req.body.email || '',
+            success: null,
+            error: 'Lỗi cập nhật mật khẩu: ' + error.message,
+            title: 'Nhập Mã Xác Nhận & Đặt Lại Mật Khẩu — CineGo'
+        });
     }
 });
 
