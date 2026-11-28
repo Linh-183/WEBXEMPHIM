@@ -59,4 +59,11 @@ const serverCode = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
 assert(serverCode.includes('MongoSessionStore'), 'Server must persist sessions in MongoDB');
 assert(serverCode.includes("app.set('trust proxy', 1)"), 'Server must trust proxy for Render HTTPS');
 
+const trangChuCode = fs.readFileSync(path.join(__dirname, 'views', 'trangchu.ejs'), 'utf8');
+assert(trangChuCode.includes('id="movieDetailModal"'), 'trangchu.ejs must include movieDetailModal');
+assert(trangChuCode.includes('openMovieDetailModal'), 'trangchu.ejs must wire poster click to openMovieDetailModal');
+
+const trangPhimCode = fs.readFileSync(path.join(__dirname, 'views', 'trangdanhsachphim.ejs'), 'utf8');
+assert(trangPhimCode.includes('Chi Tiết Phim'), 'trangdanhsachphim.ejs must show Chi Tiết Phim button');
+
 console.log('ALL SECURITY & LOGIC TESTS PASSED!');

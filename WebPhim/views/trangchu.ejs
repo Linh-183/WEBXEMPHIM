@@ -85,12 +85,13 @@
               <!-- Right Column: Compact 3:4 Poster Canvas (Responsive across all mobile screen widths) -->
               <div class="lg:col-span-5 flex justify-center lg:justify-end items-center w-full">
                 <div onclick="openMovieDetailModal('<%= item._id %>')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMovieDetailModal('<%= item._id %>');}"
                      role="button" tabindex="0"
                      title="Bấm để xem thông tin chi tiết phim"
-                     class="cinego-hero-poster-frame cursor-pointer bg-[#151820] border border-white/20 hover:border-[#BA2D27] transition-colors shadow-2xl relative overflow-hidden w-[240px] xs:w-[280px] sm:w-[320px] h-[320px] xs:h-[373px] sm:h-[426px] shrink-0 mx-auto">
+                     class="cinego-hero-poster-frame cursor-pointer bg-[#0E1015] border border-white/20 hover:border-[#BA2D27] transition-colors shadow-2xl relative overflow-hidden w-[240px] xs:w-[270px] sm:w-[300px] aspect-[2/3] shrink-0 mx-auto">
                   <img src="<%= item.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80' %>" 
                        alt="<%= item.title %>" 
-                       class="w-full h-full object-cover object-center filter brightness-[0.9] contrast-[1.05]" 
+                       class="w-full h-full object-contain object-center filter brightness-[0.95] contrast-[1.05]" 
                        loading="<%= idx === 0 ? 'eager' : 'lazy' %>"
                        fetchpriority="<%= idx === 0 ? 'high' : 'auto' %>"
                        decoding="async" />
@@ -192,10 +193,11 @@
             <div class="bg-white border border-[#E5E0D5] flex flex-col justify-between group hover:border-[#121316] transition-all">
               <div>
                 <div onclick="openMovieDetailModal('<%= m._id %>')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMovieDetailModal('<%= m._id %>');}"
                      role="button" tabindex="0"
                      title="Bấm để xem thông tin chi tiết phim"
-                     class="relative aspect-[3/4] bg-[#F3EFE6] overflow-hidden cursor-pointer">
-                  <img src="<%= m.posterUrl %>" alt="<%= m.title %>" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                     class="relative aspect-[2/3] bg-[#121316] overflow-hidden cursor-pointer">
+                  <img src="<%= m.posterUrl %>" alt="<%= m.title %>" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" />
                   <span class="absolute top-3 left-3 px-2 py-0.5 bg-[#BA2D27] text-white font-['JetBrains_Mono'] text-[10px] font-bold uppercase">
                     <%= m.ageRating || 'P' %>
                   </span>
@@ -662,13 +664,13 @@
 
 <!-- Movie Detail Quick-View Modal -->
 <div id="movieDetailModal" class="hidden fixed inset-0 z-[9990] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeMovieDetailModal()">
-  <div class="bg-[#FAF8F5] border-2 border-[#121316] max-w-3xl w-full shadow-2xl overflow-hidden relative animate-fade-in max-h-[90vh] overflow-y-auto">
+  <div class="bg-[#FAF8F5] border-2 border-[#121316] max-w-3xl w-full shadow-2xl overflow-hidden relative max-h-[90vh] overflow-y-auto">
     <button type="button" onclick="closeMovieDetailModal()" aria-label="Đóng" class="absolute top-3 right-3 z-10 w-8 h-8 flex items-center justify-center bg-[#121316] text-white hover:bg-[#BA2D27] transition-colors">
       <span class="material-symbols-outlined text-lg">close</span>
     </button>
     <div class="grid grid-cols-1 md:grid-cols-12">
-      <div class="md:col-span-5 bg-[#0E1015] relative aspect-[3/4] md:aspect-auto">
-        <img id="mdmPoster" src="" alt="" class="w-full h-full object-cover" />
+      <div class="md:col-span-5 bg-[#0E1015] relative aspect-[2/3] md:aspect-auto">
+        <img id="mdmPoster" src="" alt="" class="w-full h-full object-contain" />
         <span id="mdmAge" class="absolute top-3 left-3 px-2.5 py-1 bg-[#BA2D27] text-white font-['JetBrains_Mono'] text-xs font-bold uppercase"></span>
       </div>
       <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
