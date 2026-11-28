@@ -55,9 +55,8 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">Chọn khung giờ chiếu:</span>
       <div class="flex flex-wrap gap-1.5 text-[10px] font-['JetBrains_Mono']">
-        <button type="button" onclick="applyTimePreset(['08:30','12:00','15:30','19:00','21:30'])" class="px-2 py-0.5 bg-white border border-[#E5E0D5] hover:border-[#121316]">Dày (5 suất)</button>
-        <button type="button" onclick="applyTimePreset(['19:00','21:30'])" class="px-2 py-0.5 bg-white border border-[#E5E0D5] hover:border-[#121316]">Thưa (2 suất tối)</button>
-        <button type="button" onclick="applyTimePreset(['08:30','10:15','12:00','13:45','15:30','17:15','19:00','20:45','22:15'])" class="px-2 py-0.5 bg-white border border-[#E5E0D5] hover:border-[#121316]">Chọn hết</button>
+        <button type="button" onclick="autoSpaceShowtimes()" class="px-2.5 py-0.5 bg-[#10B981]/10 text-[#059669] border border-[#10B981]/40 hover:bg-[#10B981] hover:text-white font-bold">Tự Chia Giờ (+15p dọn phòng)</button>
+        <button type="button" onclick="applyTimePreset(['19:00','21:45'])" class="px-2 py-0.5 bg-white border border-[#E5E0D5] hover:border-[#121316]">2 suất tối</button>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -77,16 +76,55 @@
 </div>
 
 <script>
+  function getMovieDurationMinutes() {
+    var durEl = document.querySelector('input[name="duration"]');
+    var val = durEl ? parseInt(durEl.value, 10) : 120;
+    return (val && val > 0) ? val : 120;
+  }
+
+  function toMinQG(t) {
+    var p = String(t || '0:0').split(':').map(Number);
+    return (p[0] || 0) * 60 + (p[1] || 0);
+  }
+
+  function filterNonOverlappingTimes(times, duration) {
+    var gap = duration + 15;
+    var sorted = times.slice().sort(function(a, b) { return toMinQG(a) - toMinQG(b); });
+    var valid = [];
+    sorted.forEach(function(t) {
+      var m = toMinQG(t);
+      if (valid.length === 0 || m - toMinQG(valid[valid.length - 1]) >= gap) {
+        valid.push(t);
+      }
+    });
+    return valid;
+  }
+
+  function autoSpaceShowtimes() {
+    var dur = getMovieDurationMinutes();
+    var step = Math.ceil((dur + 15) / 5) * 5; // Làm tròn bội số 5 phút
+    var slots = [];
+    for (var cur = 8 * 60 + 30; cur <= 22 * 60 + 15; cur += step) {
+      var hh = String(Math.floor(cur / 60)).padStart(2, '0');
+      var mm = String(cur % 60).padStart(2, '0');
+      slots.push(hh + ':' + mm);
+    }
+    document.querySelectorAll('.qg-time').forEach(function(el) { el.checked = false; });
+    document.getElementById('qgCustomTimes').value = slots.join(', ');
+    updateQuickGenPreview();
+  }
+
   function getQuickGenConfig() {
     var startStr = document.getElementById('qgStartDate').value;
     var days = parseInt(document.getElementById('qgDays').value, 10) || 1;
     var cinemas = Array.from(document.querySelectorAll('.qg-cinema:checked')).map(function(el) { return el.value; });
     var rooms = Array.from(document.querySelectorAll('.qg-room:checked')).map(function(el) { return el.value; });
-    var times = Array.from(document.querySelectorAll('.qg-time:checked')).map(function(el) { return el.value; });
+    var rawTimes = Array.from(document.querySelectorAll('.qg-time:checked')).map(function(el) { return el.value; });
     var customRaw = (document.getElementById('qgCustomTimes').value || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
-    customRaw.forEach(function(t) { if (times.indexOf(t) === -1) times.push(t); });
-    times.sort();
-    return { startStr: startStr, days: days, cinemas: cinemas, rooms: rooms, times: times };
+    customRaw.forEach(function(t) { if (rawTimes.indexOf(t) === -1) rawTimes.push(t); });
+    var dur = getMovieDurationMinutes();
+    var times = filterNonOverlappingTimes(rawTimes, dur);
+    return { startStr: startStr, days: days, cinemas: cinemas, rooms: rooms, times: times, rawCount: rawTimes.length, duration: dur };
   }
 
   function updateQuickGenPreview() {
@@ -98,7 +136,8 @@
       box.textContent = 'Vui lòng chọn ngày bắt đầu, ít nhất 1 cụm rạp, 1 phòng và 1 giờ chiếu.';
       return;
     }
-    box.textContent = 'Dự kiến tạo: ' + cfg.days + ' ngày × ' + cfg.cinemas.length + ' rạp × ' + cfg.rooms.length + ' phòng = ' + totalRows + ' dòng (' + cfg.times.length + ' suất/ngày).';
+    var skippedNote = cfg.rawCount > cfg.times.length ? (' (đã tự bỏ ' + (cfg.rawCount - cfg.times.length) + ' giờ trùng theo ' + cfg.duration + 'p + 15p dọn phòng)') : '';
+    box.textContent = 'Dự kiến tạo: ' + cfg.days + ' ngày × ' + cfg.cinemas.length + ' rạp × ' + cfg.rooms.length + ' phòng = ' + totalRows + ' dòng (' + cfg.times.length + ' suất/ngày: ' + cfg.times.join(', ') + ')' + skippedNote + '.';
   }
 
   function applyTimePreset(list) {
@@ -154,5 +193,9 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', updateQuickGenPreview);
+  document.addEventListener('DOMContentLoaded', function() {
+    var durInput = document.querySelector('input[name="duration"]');
+    if (durInput) durInput.addEventListener('input', updateQuickGenPreview);
+    updateQuickGenPreview();
+  });
 </script>

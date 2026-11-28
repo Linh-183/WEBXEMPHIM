@@ -17,13 +17,10 @@
 
   <!-- CONFLICT DETECTOR TOOLBAR (SRS 2.2) -->
   <div class="bg-white border border-[#E5E0D5] p-6 space-y-4 shadow-sm">
-    <div class="flex items-center justify-between border-b border-[#E5E0D5] pb-3">
+    <div class="border-b border-[#E5E0D5] pb-3">
       <h2 class="font-bold text-xs text-[#121316] uppercase tracking-wider">
         Lọc Lịch Chiếu &amp; Kiểm Tra Xung Đột (+15 Phút Dọn Phòng)
       </h2>
-      <button type="button" onclick="resetShowtimeFilters()" class="text-[11px] font-['JetBrains_Mono'] font-bold text-[#BA2D27] hover:underline">
-        Hiện Tất Cả
-      </button>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 text-xs font-['Plus_Jakarta_Sans'] items-end">
@@ -76,17 +73,12 @@
     <div id="conflictResultNotice" class="hidden p-4 bg-[#FAF8F5] border border-[#E5E0D5] text-xs font-['JetBrains_Mono']"></div>
   </div>
 
-  <!-- SHOWTIMES SCHEDULE TABLE -->
-  <div class="bg-white border border-[#E5E0D5] overflow-x-auto shadow-sm">
-    <div class="p-4 border-b border-[#E5E0D5] flex items-center justify-between">
-      <h3 class="font-bold text-xs text-[#121316] uppercase tracking-wider">
-        Danh Sách Lịch Chiếu Đang Áp Dụng (Cơ Sở Dữ Liệu Thời Gian Thực)
-      </h3>
-      <span class="text-xs font-['JetBrains_Mono'] text-[#7A7E8B]">
-        <%= new Date().toLocaleDateString('vi-VN') %>
-      </span>
-    </div>
+  <!-- SHOWTIMES SCHEDULE TABLE (CHỈ HIỆN KHI ĐÃ LỌC) -->
+  <div id="showtimeTablePlaceholder" class="bg-white border border-[#E5E0D5] p-8 text-center text-xs font-['JetBrains_Mono'] text-[#7A7E8B]">
+    Chọn <strong>Tên phim</strong>, <strong>Rạp &amp; Phòng</strong> hoặc <strong>Ngày chiếu</strong> ở trên để xem lịch chiếu.
+  </div>
 
+  <div id="showtimeScheduleTableWrap" class="hidden bg-white border border-[#E5E0D5] overflow-x-auto shadow-sm">
     <table class="w-full text-left text-xs font-['Plus_Jakarta_Sans'] border-collapse">
       <thead>
         <tr class="border-b border-[#E5E0D5] text-[#7A7E8B] uppercase font-bold text-[10px] bg-[#FAF8F5] font-['JetBrains_Mono']">
@@ -155,22 +147,25 @@
     const movieVal = document.getElementById('scMovie').value;
     const roomVal = document.getElementById('scRoom').value;
     const dateVal = document.getElementById('scDate').value;
-    const [selCinema, selRoom] = roomVal ? roomVal.split('|') : ['', ''];
+    const wrap = document.getElementById('showtimeScheduleTableWrap');
+    const placeholder = document.getElementById('showtimeTablePlaceholder');
 
+    if (!movieVal && !roomVal && !dateVal) {
+      if (wrap) wrap.classList.add('hidden');
+      if (placeholder) placeholder.classList.remove('hidden');
+      return;
+    }
+
+    if (wrap) wrap.classList.remove('hidden');
+    if (placeholder) placeholder.classList.add('hidden');
+
+    const [selCinema, selRoom] = roomVal ? roomVal.split('|') : ['', ''];
     document.querySelectorAll('.showtime-list-row').forEach(function(row) {
       const okMovie = !movieVal || row.getAttribute('data-movie') === movieVal;
       const okCinema = !selCinema || (row.getAttribute('data-cinema') === selCinema && row.getAttribute('data-room') === selRoom);
       const okDate = !dateVal || row.getAttribute('data-date') === dateVal;
       row.style.display = (okMovie && okCinema && okDate) ? '' : 'none';
     });
-  }
-
-  function resetShowtimeFilters() {
-    document.getElementById('scMovie').value = '';
-    document.getElementById('scRoom').value = '';
-    document.getElementById('scDate').value = '';
-    document.getElementById('conflictResultNotice').classList.add('hidden');
-    filterShowtimesTable();
   }
 
   function testConflictCheck() {
