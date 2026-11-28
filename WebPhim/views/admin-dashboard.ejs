@@ -35,82 +35,50 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
     
     <!-- Doanh thu -->
-    <div class="bg-white border border-[#E5E0D5] p-6 flex flex-col justify-between space-y-4 shadow-sm hover:border-[#121316] transition-all">
-      <div class="flex items-center justify-between text-[#7A7E8B]">
-        <span class="text-[11px] uppercase font-['JetBrains_Mono'] font-bold tracking-wider">Tổng Doanh Thu</span>
-        <div class="w-9 h-9 rounded bg-emerald-50 text-[#10B981] flex items-center justify-center">
-          <span class="material-symbols-outlined text-xl">payments</span>
-        </div>
-      </div>
+    <div class="bg-white border border-[#E5E0D5] p-6 flex flex-col justify-between space-y-3 shadow-sm hover:border-[#121316] transition-all">
+      <span class="text-[11px] uppercase font-['JetBrains_Mono'] font-bold tracking-wider text-[#7A7E8B]">Doanh Thu Thực Thu</span>
       <div>
         <span class="font-['Plus_Jakarta_Sans'] text-2xl sm:text-3xl font-extrabold text-[#121316] tracking-tight block">
           <%= (typeof stats !== 'undefined' && stats.revenue ? stats.revenue : 0).toLocaleString('vi-VN') %>
           <span class="text-xs font-['JetBrains_Mono'] text-[#7A7E8B]">đ</span>
         </span>
-        <div class="flex items-center gap-1.5 text-[11px] font-['JetBrains_Mono'] text-[#10B981] font-semibold mt-2">
-          <span>● Cập nhật</span>
-          <span class="text-[#7A7E8B] font-normal">theo dữ liệu vé bán</span>
-        </div>
+        <span class="text-[11px] font-['JetBrains_Mono'] text-[#10B981] font-semibold mt-2 block">Đã trừ giảm giá &amp; voucher</span>
       </div>
     </div>
 
     <!-- Số vé đã bán -->
-    <div class="bg-white border border-[#E5E0D5] p-6 flex flex-col justify-between space-y-4 shadow-sm hover:border-[#121316] transition-all">
-      <div class="flex items-center justify-between text-[#7A7E8B]">
-        <span class="text-[11px] uppercase font-['JetBrains_Mono'] font-bold tracking-wider">Số Vé Đã Bán</span>
-        <div class="w-9 h-9 rounded bg-red-50 text-[#BA2D27] flex items-center justify-center">
-          <span class="material-symbols-outlined text-xl">confirmation_number</span>
-        </div>
-      </div>
+    <div class="bg-white border border-[#E5E0D5] p-6 flex flex-col justify-between space-y-3 shadow-sm hover:border-[#121316] transition-all">
+      <span class="text-[11px] uppercase font-['JetBrains_Mono'] font-bold tracking-wider text-[#7A7E8B]">Tổng Ghế Đã Bán</span>
       <div>
         <span class="font-['Plus_Jakarta_Sans'] text-2xl sm:text-3xl font-extrabold text-[#121316] tracking-tight block">
           <%= (typeof stats !== 'undefined' && stats.totalTickets ? stats.totalTickets : 0).toLocaleString('vi-VN') %>
-          <span class="text-xs font-['JetBrains_Mono'] text-[#7A7E8B]">vé</span>
+          <span class="text-xs font-['JetBrains_Mono'] text-[#7A7E8B]">ghế</span>
         </span>
-        <div class="flex items-center gap-1.5 text-[11px] font-['JetBrains_Mono'] text-[#BA2D27] font-semibold mt-2">
-          <span>● Vé rạp</span>
-          <span class="text-[#7A7E8B] font-normal">đã xuất thành công</span>
-        </div>
+        <span class="text-[11px] font-['JetBrains_Mono'] text-[#BA2D27] font-semibold mt-2 block">Đơn thanh toán thành công</span>
       </div>
     </div>
 
-    <!-- Phim đang chiếu -->
-    <div class="bg-white border border-[#E5E0D5] p-6 flex flex-col justify-between space-y-4 shadow-sm hover:border-[#121316] transition-all">
-      <div class="flex items-center justify-between text-[#7A7E8B]">
-        <span class="text-[11px] uppercase font-['JetBrains_Mono'] font-bold tracking-wider">Tác Phẩm Đang Chiếu</span>
-        <div class="w-9 h-9 rounded bg-blue-50 text-[#3B82F6] flex items-center justify-center">
-          <span class="material-symbols-outlined text-xl">movie</span>
-        </div>
-      </div>
+    <!-- Tổng số phim -->
+    <div class="bg-white border border-[#E5E0D5] p-6 flex flex-col justify-between space-y-3 shadow-sm hover:border-[#121316] transition-all">
+      <span class="text-[11px] uppercase font-['JetBrains_Mono'] font-bold tracking-wider text-[#7A7E8B]">Tổng Số Phim</span>
       <div>
         <span class="font-['Plus_Jakarta_Sans'] text-2xl sm:text-3xl font-extrabold text-[#121316] tracking-tight block">
           <%= (typeof stats !== 'undefined' && typeof stats.totalMovies === 'number') ? stats.totalMovies : 0 %>
           <span class="text-xs font-['JetBrains_Mono'] text-[#7A7E8B]">phim</span>
         </span>
-        <div class="flex items-center gap-1.5 text-[11px] font-['JetBrains_Mono'] text-[#3B82F6] font-semibold mt-2">
-          <span>✓ Hoạt động</span>
-          <span class="text-[#7A7E8B] font-normal">tại 3 rạp Quy Nhơn</span>
-        </div>
+        <span class="text-[11px] font-['JetBrains_Mono'] text-[#3B82F6] font-semibold mt-2 block">Đang quản lý tại 3 cụm rạp</span>
       </div>
     </div>
 
-    <!-- Người dùng mới -->
-    <div class="bg-white border border-[#E5E0D5] p-6 flex flex-col justify-between space-y-4 shadow-sm hover:border-[#121316] transition-all">
-      <div class="flex items-center justify-between text-[#7A7E8B]">
-        <span class="text-[11px] uppercase font-['JetBrains_Mono'] font-bold tracking-wider">Hội Viên Mới</span>
-        <div class="w-9 h-9 rounded bg-amber-50 text-[#A6853B] flex items-center justify-center">
-          <span class="material-symbols-outlined text-xl">group_add</span>
-        </div>
-      </div>
+    <!-- Khách hàng -->
+    <div class="bg-white border border-[#E5E0D5] p-6 flex flex-col justify-between space-y-3 shadow-sm hover:border-[#121316] transition-all">
+      <span class="text-[11px] uppercase font-['JetBrains_Mono'] font-bold tracking-wider text-[#7A7E8B]">Tài Khoản Khách Hàng</span>
       <div>
         <span class="font-['Plus_Jakarta_Sans'] text-2xl sm:text-3xl font-extrabold text-[#121316] tracking-tight block">
           <%= (typeof stats !== 'undefined' && stats.newUsers ? stats.newUsers : 0) %>
           <span class="text-xs font-['JetBrains_Mono'] text-[#7A7E8B]">khách</span>
         </span>
-        <div class="flex items-center gap-1.5 text-[11px] font-['JetBrains_Mono'] text-[#A6853B] font-semibold mt-2">
-          <span>● Tài khoản</span>
-          <span class="text-[#7A7E8B] font-normal">đã đăng ký hệ thống</span>
-        </div>
+        <span class="text-[11px] font-['JetBrains_Mono'] text-[#A6853B] font-semibold mt-2 block">Đăng ký trong kỳ lọc</span>
       </div>
     </div>
 
@@ -349,6 +317,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { left: 8, right: 8 } },
           interaction: {
             mode: 'index',
             intersect: false,
@@ -370,7 +339,7 @@
               ticks: {
                 font: { family: 'JetBrains Mono', size: 10 },
                 color: '#7A7E8B',
-                callback: function(val) { return val + ' tr'; }
+                callback: function(val) { return Number(val.toFixed(1)) + ' tr'; }
               }
             },
             y1: {
