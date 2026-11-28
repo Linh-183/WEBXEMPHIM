@@ -1766,9 +1766,9 @@ async function sendResetOtpEmail(toEmail, otpCode) {
         auth: { user: smtpUser, pass: smtpPass }
     });
     await transporter.sendMail({
-        from: `"CineGo Cinema" <${smtpUser}>`,
+        from: `"Rạp phim CineGo" <${smtpUser}>`,
         to: toEmail,
-        subject: '[CineGo] Mã xác nhận đặt lại mật khẩu',
+        subject: `Rạp phim CineGo — Mã xác nhận đặt lại mật khẩu của bạn là ${otpCode}`,
         html: `
             <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E5E0D5; background: #FAF8F5;">
                 <h2 style="color: #121316; margin-top: 0;">CINEGO — Khôi phục mật khẩu</h2>
