@@ -8,7 +8,7 @@
     </button>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
     <div>
       <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Từ ngày</label>
       <input type="date" id="qgStartDate" value="<%= new Date().toISOString().split('T')[0] %>" onchange="updateQuickGenPreview()" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono']" />
@@ -21,6 +21,10 @@
         <option value="21">21 ngày (3 tuần)</option>
         <option value="30">30 ngày (1 tháng)</option>
       </select>
+    </div>
+    <div>
+      <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Thời lượng tính suất (60–180 phút)</label>
+      <input type="number" id="qgDuration" min="60" max="180" value="120" oninput="onQuickGenDurationInput()" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] font-bold text-[#121316]" />
     </div>
   </div>
 
@@ -69,10 +73,26 @@
 </div>
 
 <script>
+  function clampDuration(val) {
+    var n = parseInt(val, 10);
+    if (!n || isNaN(n)) return 120;
+    return Math.max(60, Math.min(180, n));
+  }
+
   function getMovieDurationMinutes() {
+    var qgDur = document.getElementById('qgDuration');
+    if (qgDur && qgDur.value) return clampDuration(qgDur.value);
     var durEl = document.querySelector('input[name="duration"]');
-    var val = durEl ? parseInt(durEl.value, 10) : 120;
-    return (val && val > 0) ? val : 120;
+    return clampDuration(durEl ? durEl.value : 120);
+  }
+
+  function onQuickGenDurationInput() {
+    var qgDur = document.getElementById('qgDuration');
+    var formDur = document.querySelector('input[name="duration"]');
+    if (qgDur && formDur && qgDur.value) {
+      formDur.value = qgDur.value;
+    }
+    renderAutoSlotsByDuration();
   }
 
   function toMinQG(t) {
@@ -86,9 +106,10 @@
     if (!container) return;
 
     var dur = getMovieDurationMinutes();
-    var step = Math.ceil((dur + 15) / 5) * 5; // Thời lượng phim + 15p dọn phòng, làm tròn 5p
+    var rawGap = dur + 15;
+    var step = Math.ceil(rawGap / 5) * 5; // Phim lẻ tự làm tròn lên bội 5 phút để luôn >= dur + 15p dọn phòng
     if (hint) {
-      hint.textContent = 'Khung giờ tự chia (08:30 – 24:00, mỗi suất cách ' + step + 'p = ' + dur + 'p phim + 15p dọn phòng):';
+      hint.textContent = 'Khung giờ tự chia (08:30 – 24:00): ' + dur + 'p phim + 15p dọn = ' + rawGap + 'p' + (step !== rawGap ? (' (làm tròn ' + step + 'p/suất)') : '/suất') + ':';
     }
 
     container.innerHTML = '';
@@ -184,7 +205,14 @@
 
   document.addEventListener('DOMContentLoaded', function() {
     var durInput = document.querySelector('input[name="duration"]');
-    if (durInput) durInput.addEventListener('input', renderAutoSlotsByDuration);
+    var qgDur = document.getElementById('qgDuration');
+    if (durInput && qgDur) {
+      qgDur.value = clampDuration(durInput.value || 120);
+      durInput.addEventListener('input', function() {
+        qgDur.value = clampDuration(durInput.value || 120);
+        renderAutoSlotsByDuration();
+      });
+    }
     renderAutoSlotsByDuration();
   });
 </script>
