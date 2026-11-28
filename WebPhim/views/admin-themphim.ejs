@@ -85,9 +85,8 @@
           <div>
             <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase tracking-wider mb-1">Định Dạng Rạp Chiếu</label>
             <select name="format" class="w-full bg-[#FAF8F5] border border-[#E5E0D5] px-3.5 py-2.5 text-xs text-[#121316] font-bold focus:outline-none focus:border-[#121316]">
-              <option value="2D Standard" selected>Rạp Thường (Standard 2D)</option>
-              <option value="IMAX Laser">Rạp IMAX Laser (Đại Dương Ảnh)</option>
-              <option value="3D Standard">Rạp 3D Standard</option>
+              <option value="2D" selected>Phòng Chiếu 2D</option>
+              <option value="3D">Phòng Chiếu 3D</option>
             </select>
           </div>
 
@@ -125,6 +124,8 @@
           <span class="text-[10px] font-['JetBrains_Mono'] text-[#10B981] font-bold">CHỐNG TRÙNG LỊCH</span>
         </div>
 
+        <%- include('partials/admin-showtime-quickgen') %>
+
         <div class="space-y-4" id="showtimeRowsContainer">
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 p-4 bg-[#FAF8F5] border border-[#E5E0D5]">
             <div class="flex flex-col">
@@ -138,9 +139,9 @@
             <div class="flex flex-col">
               <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate" title="Phòng chiếu">Phòng chiếu</label>
               <select name="room" class="w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-                <option value="Phòng 1 (IMAX)">Phòng 1 (IMAX)</option>
-                <option value="Phòng 2 (2D)">Phòng 2 (2D)</option>
-                <option value="Phòng 3 (VIP)">Phòng 3 (VIP)</option>
+                <option value="Phòng 1">Phòng 1</option>
+                <option value="Phòng 2">Phòng 2</option>
+                <option value="Phòng 3">Phòng 3</option>
               </select>
             </div>
             <div class="flex flex-col">
@@ -285,9 +286,9 @@
       <div class="flex flex-col">
         <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Phòng chiếu</label>
         <select name="room" class="w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-          <option value="Phòng 1 (IMAX)">Phòng 1 (IMAX)</option>
-          <option value="Phòng 2 (2D)">Phòng 2 (2D)</option>
-          <option value="Phòng 3 (VIP)">Phòng 3 (VIP)</option>
+          <option value="Phòng 1">Phòng 1</option>
+          <option value="Phòng 2">Phòng 2</option>
+          <option value="Phòng 3">Phòng 3</option>
         </select>
       </div>
       <div class="flex flex-col">

@@ -73,9 +73,8 @@
           <div>
             <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase tracking-wider mb-1">Định Dạng Rạp Chiếu</label>
             <select name="format" class="w-full bg-[#FAF8F5] border border-[#E5E0D5] px-3.5 py-2.5 text-xs text-[#121316] font-bold focus:outline-none focus:border-[#121316]">
-              <option value="2D Standard" <%= (!phim.format || phim.format === '2D Standard') ? 'selected' : '' %>>Rạp Thường (Standard 2D)</option>
-              <option value="IMAX Laser" <%= phim.format === 'IMAX Laser' ? 'selected' : '' %>>Rạp IMAX Laser (Đại Dương Ảnh)</option>
-              <option value="3D Standard" <%= phim.format === '3D Standard' ? 'selected' : '' %>>Rạp 3D Standard</option>
+              <option value="2D" <%= (!phim.format || phim.format === '2D' || phim.format === '2D Standard') ? 'selected' : '' %>>Phòng Chiếu 2D</option>
+              <option value="3D" <%= (phim.format === '3D' || phim.format === '3D Standard') ? 'selected' : '' %>>Phòng Chiếu 3D</option>
             </select>
           </div>
 
@@ -108,9 +107,11 @@
           2. Suất Chiếu Tại Rạp
         </h2>
 
+        <%- include('partials/admin-showtime-quickgen') %>
+
         <div class="space-y-4" id="showtimeRowsContainer">
           <% 
-            const existingSts = (phim.showtimes && Array.isArray(phim.showtimes) && phim.showtimes.length > 0) ? phim.showtimes : [{ cinema: 'CGV Kim Cúc Plaza', room: 'Phòng 1 (IMAX)', date: new Date().toISOString().split('T')[0], times: ['09:30', '13:15', '19:30'] }];
+            const existingSts = (phim.showtimes && Array.isArray(phim.showtimes) && phim.showtimes.length > 0) ? phim.showtimes : [{ cinema: 'CGV Kim Cúc Plaza', room: 'Phòng 1', date: new Date().toISOString().split('T')[0], times: ['09:30', '13:15', '19:30'] }];
             existingSts.forEach((st, idx) => {
               const timesStr = (st.times && Array.isArray(st.times)) ? st.times.join(', ') : (st.times || '09:30, 13:15, 19:30');
           %>
@@ -126,9 +127,9 @@
             <div class="flex flex-col">
               <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate" title="Phòng chiếu">Phòng chiếu</label>
               <select name="room" class="w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-                <option value="Phòng 1 (IMAX)" <%= (st.room === 'Phòng 1' || st.room === 'Phòng 1 (IMAX)') ? 'selected' : '' %>>Phòng 1 (IMAX)</option>
-                <option value="Phòng 2 (2D)" <%= (st.room === 'Phòng 2' || st.room === 'Phòng 2 (2D)') ? 'selected' : '' %>>Phòng 2 (2D)</option>
-                <option value="Phòng 3 (VIP)" <%= (st.room === 'Phòng 3' || st.room === 'Phòng 3 (VIP)') ? 'selected' : '' %>>Phòng 3 (VIP)</option>
+                <option value="Phòng 1" <%= (!st.room || st.room === 'Phòng 1' || st.room === 'Phòng 1 (IMAX)') ? 'selected' : '' %>>Phòng 1</option>
+                <option value="Phòng 2" <%= (st.room === 'Phòng 2' || st.room === 'Phòng 2 (2D)') ? 'selected' : '' %>>Phòng 2</option>
+                <option value="Phòng 3" <%= (st.room === 'Phòng 3' || st.room === 'Phòng 3 (VIP)') ? 'selected' : '' %>>Phòng 3</option>
               </select>
             </div>
             <div class="flex flex-col">
@@ -262,9 +263,9 @@
       <div class="flex flex-col">
         <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Phòng chiếu</label>
         <select name="room" class="w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-          <option value="Phòng 1 (IMAX)">Phòng 1 (IMAX)</option>
-          <option value="Phòng 2 (2D)">Phòng 2 (2D)</option>
-          <option value="Phòng 3 (VIP)">Phòng 3 (VIP)</option>
+          <option value="Phòng 1">Phòng 1</option>
+          <option value="Phòng 2">Phòng 2</option>
+          <option value="Phòng 3">Phòng 3</option>
         </select>
       </div>
       <div class="flex flex-col">

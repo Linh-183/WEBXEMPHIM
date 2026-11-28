@@ -1,0 +1,113 @@
+<div class="p-4 bg-[#FAF8F5] border border-[#121316] space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="font-['JetBrains_Mono'] text-[11px] font-bold text-[#121316] uppercase tracking-wider">
+      Tạo Nhanh Lịch Chiếu Hàng Loạt
+    </span>
+    <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B]">
+      Chọn ngày, rạp &amp; khung giờ → tạo tự động chỉ với 1 bấm
+    </span>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div>
+      <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Từ ngày</label>
+      <input type="date" id="qgStartDate" value="<%= new Date().toISOString().split('T')[0] %>" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono']" />
+    </div>
+    <div>
+      <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Số ngày liên tiếp</label>
+      <select id="qgDays" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-semibold">
+        <option value="1">1 ngày</option>
+        <option value="3" selected>3 ngày</option>
+        <option value="5">5 ngày</option>
+        <option value="7">7 ngày</option>
+      </select>
+    </div>
+    <div>
+      <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Phòng chiếu</label>
+      <select id="qgRoom" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-semibold">
+        <option value="Phòng 1">Phòng 1</option>
+        <option value="Phòng 2">Phòng 2</option>
+        <option value="Phòng 3">Phòng 3</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-4 text-xs">
+    <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">Cụm rạp:</span>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="CGV Kim Cúc Plaza" checked /> CGV Kim Cúc Plaza
+    </label>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="Starlight Nguyễn Kim" checked /> Starlight Nguyễn Kim
+    </label>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="DCine Quy Nhơn" checked /> DCine Quy Nhơn
+    </label>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 text-xs">
+    <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase mr-1">Giờ chiếu:</span>
+    <% ['09:30', '13:15', '16:45', '19:30', '21:45'].forEach(function(slot, i) { %>
+      <label class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#E5E0D5] cursor-pointer font-['JetBrains_Mono'] text-[11px] font-bold">
+        <input type="checkbox" class="qg-time accent-[#BA2D27]" value="<%= slot %>" <%= i !== 2 ? 'checked' : '' %> /> <%= slot %>
+      </label>
+    <% }); %>
+    <input type="text" id="qgCustomTimes" placeholder="Thêm giờ khác (VD: 10:15, 23:00)" class="flex-1 min-w-[180px] h-8 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono']" />
+    <button type="button" onclick="generateBulkShowtimes()" class="px-4 py-1.5 bg-[#121316] hover:bg-[#BA2D27] text-white text-xs font-['JetBrains_Mono'] font-bold transition-colors">
+      Tạo Lịch Hàng Loạt
+    </button>
+  </div>
+</div>
+
+<script>
+  function generateBulkShowtimes() {
+    var container = document.getElementById('showtimeRowsContainer');
+    if (!container) return;
+    var startStr = document.getElementById('qgStartDate').value;
+    var days = parseInt(document.getElementById('qgDays').value, 10) || 1;
+    var room = document.getElementById('qgRoom').value || 'Phòng 1';
+    var cinemas = Array.from(document.querySelectorAll('.qg-cinema:checked')).map(function(el) { return el.value; });
+    var times = Array.from(document.querySelectorAll('.qg-time:checked')).map(function(el) { return el.value; });
+    var customRaw = (document.getElementById('qgCustomTimes').value || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+    customRaw.forEach(function(t) { if (times.indexOf(t) === -1) times.push(t); });
+
+    if (!startStr || cinemas.length === 0 || times.length === 0) {
+      alert('Vui lòng chọn ngày bắt đầu, ít nhất 1 cụm rạp và 1 giờ chiếu!');
+      return;
+    }
+
+    // Xóa dòng trống mặc định nếu chưa nhập giờ chiếu
+    var firstInputs = container.querySelectorAll('input[name="show_times"]');
+    if (firstInputs.length === 1 && !firstInputs[0].value.trim()) {
+      firstInputs[0].closest('.grid').remove();
+    }
+
+    var existingKeys = new Set();
+    container.querySelectorAll('.grid').forEach(function(row) {
+      var c = row.querySelector('select[name="cinema"]');
+      var d = row.querySelector('input[name="show_date"]');
+      if (c && d) existingKeys.add(c.value + '|' + d.value);
+    });
+
+    var parts = startStr.split('-').map(Number);
+    var baseDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    var timesStr = times.join(', ');
+
+    for (var dIdx = 0; dIdx < days; dIdx++) {
+      var dt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + dIdx);
+      var ymd = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      cinemas.forEach(function(cinema) {
+        if (existingKeys.has(cinema + '|' + ymd)) return;
+        addShowtimeRow();
+        var rows = container.querySelectorAll('.grid');
+        var lastRow = rows[rows.length - 1];
+        if (!lastRow) return;
+        lastRow.querySelector('select[name="cinema"]').value = cinema;
+        lastRow.querySelector('select[name="room"]').value = room;
+        lastRow.querySelector('input[name="show_date"]').value = ymd;
+        lastRow.querySelector('input[name="show_times"]').value = timesStr;
+        existingKeys.add(cinema + '|' + ymd);
+      });
+    }
+  }
+</script>
