@@ -340,7 +340,7 @@
                 </div>
 
                 <button type="submit" id="btnSubmitReview" class="btn-editorial-primary w-full py-3 text-xs font-bold text-center block !bg-[#BA2D27] hover:!bg-[#8E1F1A]">
-                  <%= (typeof alreadyReviewed !== 'undefined' && alreadyReviewed) ? 'CẬP NHẬT ĐÁNH GIÁ →' : 'GỬI ĐÁNH GIÁ ĐIỆN ẢNH →' %>
+                  <%= (typeof alreadyReviewed !== 'undefined' && alreadyReviewed) ? 'CẬP NHẬT ĐÁNH GIÁ' : 'GỬI ĐÁNH GIÁ ĐIỆN ẢNH' %>
                 </button>
               </form>
             <% } else { %>
@@ -354,11 +354,11 @@
                 <div class="pt-2">
                   <% if (typeof user !== 'undefined' && user) { %>
                     <a href="#cum-rap-chieu" class="btn-editorial-primary text-xs !py-2.5 !px-5 inline-block">
-                      Đặt Vé Phim Này Để Mở Khóa Đánh Giá →
+                      Đặt Vé Phim Này Để Mở Khóa Đánh Giá
                     </a>
                   <% } else { %>
                     <a href="/dang-nhap?returnTo=/phim/<%= phim._id %>" class="btn-editorial-primary text-xs !py-2.5 !px-5 inline-block">
-                      Đăng Nhập Tài Khoản →
+                      Đăng Nhập Tài Khoản
                     </a>
                   <% } %>
                 </div>
@@ -566,14 +566,14 @@
         else alert(data.message || 'Lỗi gửi đánh giá');
         if (btn) {
           btn.disabled = false;
-          btn.innerText = 'GỬI ĐÁNH GIÁ ĐIỆN ẢNH →';
+          btn.innerText = 'GỬI ĐÁNH GIÁ ĐIỆN ẢNH';
         }
       }
     } catch (err) {
       if (window.cinegoToast) window.cinegoToast.error('Lỗi kết nối khi gửi đánh giá: ' + err.message);
       if (btn) {
         btn.disabled = false;
-        btn.innerText = 'GỬI ĐÁNH GIÁ ĐIỆN ẢNH →';
+        btn.innerText = 'GỬI ĐÁNH GIÁ ĐIỆN ẢNH';
       }
     }
   }

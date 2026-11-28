@@ -109,10 +109,10 @@
       <div class="flex items-center gap-4 text-[#374151] text-xs shrink-0 font-medium">
         <span class="hidden sm:inline">Hôm nay: 08:30 — 23:30</span>
         <a href="/bap-nuoc" class="text-[#A6853B] hover:underline font-semibold transition-colors">
-          Quầy Bắp Nước Online →
+          Quầy Bắp Nước Online
         </a>
         <a href="/khuyen-mai" class="text-[#BA2D27] hover:underline font-semibold transition-colors">
-          Khuyến Mãi & Ưu Đãi →
+          Khuyến Mãi & Ưu Đãi
         </a>
       </div>
     </div>
@@ -399,7 +399,7 @@
             <span class="material-symbols-outlined text-base">delete</span>
           </button>
           <button type="button" id="btnHeaderCartCheckout" onclick="proceedHeaderCartCheckout()" class="btn-editorial-primary text-xs !py-3 w-full text-center flex-1 font-bold">
-            TIẾP TỤC ĐẶT VÉ & THANH TOÁN →
+            TIẾP TỤC ĐẶT VÉ & THANH TOÁN
           </button>
         </div>
       </div>
@@ -740,17 +740,17 @@
             </div>
             <div class="pt-2 flex flex-col gap-2 max-w-xs mx-auto">
               <a href="/phim" onclick="closeHeaderCartDrawer()" class="btn-editorial-primary text-xs !py-2.5 block text-center font-bold">
-                Khám Phá Phim Chiếu Rạp →
+                Khám Phá Phim Chiếu Rạp
               </a>
               <a href="/bap-nuoc" onclick="closeHeaderCartDrawer()" class="btn-editorial-secondary text-xs !py-2 block text-center">
-                Đặt Bắp Nước & Combo →
+                Đặt Bắp Nước & Combo
               </a>
             </div>
           </div>
         `;
         if (totalEl) totalEl.innerText = '0 đ';
         if (checkoutBtn) {
-          checkoutBtn.innerText = 'CHỌN PHIM ĐẶT VÉ →';
+          checkoutBtn.innerText = 'CHỌN PHIM ĐẶT VÉ';
           checkoutBtn.onclick = function() { window.location.href = '/phim'; };
         }
         return;
@@ -845,9 +845,9 @@
       if (totalEl) totalEl.innerText = grandTotal.toLocaleString('vi-VN') + ' đ';
       if (checkoutBtn) {
         if (hasTicket) {
-          checkoutBtn.innerText = 'TIẾP TỤC ĐẶT VÉ & THANH TOÁN →';
+          checkoutBtn.innerText = 'TIẾP TỤC ĐẶT VÉ & THANH TOÁN';
         } else {
-          checkoutBtn.innerText = 'THANH TOÁN ĐƠN BẮP NƯỚC →';
+          checkoutBtn.innerText = 'THANH TOÁN ĐƠN BẮP NƯỚC';
         }
         checkoutBtn.onclick = proceedHeaderCartCheckout;
       }

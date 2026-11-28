@@ -959,7 +959,7 @@
       if (headSeatsBadge) headSeatsBadge.innerText = `(${seatCodes.join(', ')} đang chọn)`;
       if (btnSubmit) {
         btnSubmit.disabled = false;
-        btnSubmit.innerHTML = `<span>XÁC NHẬN & TIẾP TỤC THANH TOÁN (${subTotal.toLocaleString('vi-VN')}đ) →</span>`;
+        btnSubmit.innerHTML = `<span>XÁC NHẬN & TIẾP TỤC THANH TOÁN (${subTotal.toLocaleString('vi-VN')}đ)</span>`;
       }
       document.getElementById('input_seats').value = seatCodes.join(',');
     }
