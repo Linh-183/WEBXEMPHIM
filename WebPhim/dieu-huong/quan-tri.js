@@ -746,11 +746,25 @@ router.post('/so-do-ghe', async (req, res) => {
     }
 });
 
+function parseComboPrice(raw, defaultVal = null) {
+    if (raw === undefined || raw === null || String(raw).trim() === '') return defaultVal;
+    const digits = String(raw).replace(/[^\d]/g, '');
+    if (!digits) return defaultVal;
+    const num = Number(digits);
+    if (!Number.isFinite(num) || num <= 0) return defaultVal;
+    return num < 1000 ? num * 1000 : num;
+}
+
 // 5. Quản lý Combo Bắp Nước F&B (CRUD MongoDB)
 router.get('/combo', async (req, res) => {
     try {
         const combos = await FoodCombo.find().sort({ createdAt: -1 }).lean();
-        res.render('admin-quanlycombo', { user: req.session.user, combos });
+        res.render('admin-quanlycombo', {
+            user: req.session.user,
+            combos,
+            success: req.query.success || null,
+            error: req.query.error || null
+        });
     } catch (error) {
         console.error("Lỗi Quản Lý Combo:", error);
         res.status(500).send("Lỗi tải trang quản lý combo bắp nước");
@@ -765,8 +779,8 @@ router.post('/combo/them', async (req, res) => {
         await FoodCombo.create({
             name,
             category: category || 'combo',
-            price: Number(price) || 50000,
-            originalPrice: originalPrice ? Number(originalPrice) : null,
+            price: parseComboPrice(price, 50000),
+            originalPrice: parseComboPrice(originalPrice, null),
             description: description || '',
             imageUrl: imageUrl || 'https://images.unsplash.com/photo-1585647347483-22b66260dfff?auto=format&fit=crop&w=400&q=80',
             badge: badge || '',
@@ -787,8 +801,8 @@ router.post('/combo/sua/:id', async (req, res) => {
         await FoodCombo.findByIdAndUpdate(req.params.id, {
             name,
             category: category || 'combo',
-            price: Number(price) || 50000,
-            originalPrice: originalPrice ? Number(originalPrice) : null,
+            price: parseComboPrice(price, 50000),
+            originalPrice: parseComboPrice(originalPrice, null),
             description: description || '',
             imageUrl: imageUrl || 'https://images.unsplash.com/photo-1585647347483-22b66260dfff?auto=format&fit=crop&w=400&q=80',
             badge: badge || '',
