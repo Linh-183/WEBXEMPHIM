@@ -13,7 +13,7 @@ const movieSchema = new mongoose.Schema({
     originalPrice: { type: Number, default: 95000 },  // Giá gốc niêm yết (VNĐ)
     format: { 
         type: String, 
-        enum: ['2D Standard', 'IMAX Laser', '3D Standard'], 
+        enum: ['2D', '3D', 'IMAX', '2D Standard', 'IMAX Laser', '3D Standard'], 
         default: '2D Standard' 
     },
     status: { type: String, enum: ['DangChieu', 'SapChieu', 'NgungChieu'], default: 'DangChieu' },

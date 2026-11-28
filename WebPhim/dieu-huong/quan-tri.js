@@ -248,7 +248,8 @@ router.post('/phim/them', async (req, res) => {
         const safeDuration = Number(duration) || 120;
         const safePrice = Number(price) > 0 ? Number(price) : 75000;
         const safeOriginalPrice = Number(originalPrice) > 0 ? Number(originalPrice) : 95000;
-        const safeFormat = (req.body.format && ['2D', '3D', '2D Standard', '3D Standard'].includes(req.body.format)) ? req.body.format : '2D';
+        const safeFormat = ({ '2D': '2D Standard', '3D': '3D Standard', 'IMAX': 'IMAX Laser' }[req.body.format] || req.body.format);
+        const normalizedFormat = ['2D Standard', 'IMAX Laser', '3D Standard'].includes(safeFormat) ? safeFormat : '2D Standard';
 
         await new Movie({ 
             title: title.trim(), 
@@ -261,7 +262,7 @@ router.post('/phim/them', async (req, res) => {
             ageRating: ageRating || 'T16', 
             price: safePrice,
             originalPrice: safeOriginalPrice,
-            format: safeFormat,
+            format: normalizedFormat,
             status: status || 'DangChieu', 
             description: description ? description.trim() : '', 
             showtimes: formattedShowtimes 
@@ -295,7 +296,7 @@ router.post('/phim/sua/:id', async (req, res) => {
                 if (showDates[i]) { 
                     const timesArray = showTimesRaw[i] ? showTimesRaw[i].split(',').map(normalizeTimeSlot).filter(Boolean) : [];
                     const cVal = Array.isArray(cinemas) ? (cinemas[i] || 'Starlight Nguyễn Kim') : (cinemas || 'Starlight Nguyễn Kim');
-                    const rVal = Array.isArray(rooms) ? (rooms[i] || 'Phòng 1') : (rooms || 'Phòng 1');
+                    const rVal = Array.isArray(rooms) ? (rooms[i] || 'Phòng 1 (IMAX)') : (rooms || 'Phòng 1 (IMAX)');
                     if (timesArray.length > 0) {
                         showtimes.push({ 
                             date: showDates[i], 
@@ -309,7 +310,7 @@ router.post('/phim/sua/:id', async (req, res) => {
         } else if (showDates) {
             const timesArray = showTimesRaw ? showTimesRaw.split(',').map(normalizeTimeSlot).filter(Boolean) : [];
             const cVal = Array.isArray(cinemas) ? (cinemas[0] || 'Starlight Nguyễn Kim') : (cinemas || 'Starlight Nguyễn Kim');
-            const rVal = Array.isArray(rooms) ? (rooms[0] || 'Phòng 1') : (rooms || 'Phòng 1');
+            const rVal = Array.isArray(rooms) ? (rooms[0] || 'Phòng 1 (IMAX)') : (rooms || 'Phòng 1 (IMAX)');
             if (timesArray.length > 0) {
                 showtimes.push({ 
                     date: showDates, 
@@ -322,7 +323,8 @@ router.post('/phim/sua/:id', async (req, res) => {
 
         const safePrice = Number(price) > 0 ? Number(price) : 75000;
         const safeOriginalPrice = Number(originalPrice) > 0 ? Number(originalPrice) : 95000;
-        const safeFormat = (req.body.format && ['2D', '3D', '2D Standard', '3D Standard'].includes(req.body.format)) ? req.body.format : '2D';
+        const safeFormat = ({ '2D': '2D Standard', '3D': '3D Standard', 'IMAX': 'IMAX Laser' }[req.body.format] || req.body.format);
+        const normalizedFormat = ['2D Standard', 'IMAX Laser', '3D Standard'].includes(safeFormat) ? safeFormat : '2D Standard';
 
         await Movie.findByIdAndUpdate(idPhim, {
             title, 
@@ -332,7 +334,7 @@ router.post('/phim/sua/:id', async (req, res) => {
             ageRating, 
             price: safePrice,
             originalPrice: safeOriginalPrice,
-            format: safeFormat,
+            format: normalizedFormat,
             duration: Number(duration) || 0, 
             genre, 
             director, 
