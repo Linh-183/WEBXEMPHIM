@@ -1,7 +1,7 @@
 <div class="p-4 bg-[#FAF8F5] border border-[#121316] space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <span class="font-['JetBrains_Mono'] text-[11px] font-bold text-[#121316] uppercase tracking-wider">
-      Tạo Nhanh Lịch Chiếu Hàng Loạt
+      Tạo Nhanh Lịch Chiếu Hàng Loạt (08:30 – 24:00, tự cách 15p dọn phòng)
     </span>
     <button type="button" onclick="clearAllShowtimes()" class="text-[11px] font-['JetBrains_Mono'] font-bold text-[#BA2D27] hover:underline">
       Xóa Toàn Bộ Lịch
@@ -16,11 +16,10 @@
     <div>
       <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Số ngày tạo lịch</label>
       <select id="qgDays" onchange="updateQuickGenPreview()" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-semibold">
-        <option value="1">1 ngày</option>
-        <option value="3" selected>3 ngày</option>
-        <option value="5">5 ngày</option>
         <option value="7">7 ngày (1 tuần)</option>
-        <option value="14">14 ngày (2 tuần)</option>
+        <option value="14" selected>14 ngày (2 tuần)</option>
+        <option value="21">21 ngày (3 tuần)</option>
+        <option value="30">30 ngày (1 tháng)</option>
       </select>
     </div>
   </div>
@@ -53,19 +52,13 @@
 
   <div class="space-y-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">Chọn khung giờ chiếu:</span>
-      <div class="flex flex-wrap gap-1.5 text-[10px] font-['JetBrains_Mono']">
-        <button type="button" onclick="autoSpaceShowtimes()" class="px-2.5 py-0.5 bg-[#10B981]/10 text-[#059669] border border-[#10B981]/40 hover:bg-[#10B981] hover:text-white font-bold">Tự Chia Giờ (+15p dọn phòng)</button>
-        <button type="button" onclick="applyTimePreset(['19:00','21:45'])" class="px-2 py-0.5 bg-white border border-[#E5E0D5] hover:border-[#121316]">2 suất tối</button>
-      </div>
+      <span id="qgSlotHint" class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">
+        Khung giờ chuẩn rạp (tự chia theo thời lượng + 15p dọn phòng):
+      </span>
     </div>
     <div class="flex flex-wrap items-center gap-2 text-xs">
-      <% ['08:30', '10:15', '12:00', '13:45', '15:30', '17:15', '19:00', '20:45', '22:15'].forEach(function(slot) { %>
-        <label class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#E5E0D5] cursor-pointer font-['JetBrains_Mono'] text-[11px] font-bold">
-          <input type="checkbox" class="qg-time accent-[#BA2D27]" value="<%= slot %>" <%= ['08:30','12:00','15:30','19:00','21:30'].includes(slot) ? 'checked' : '' %> onchange="updateQuickGenPreview()" /> <%= slot %>
-        </label>
-      <% }); %>
-      <input type="text" id="qgCustomTimes" placeholder="Giờ khác (VD: 21:30, 23:15)" oninput="updateQuickGenPreview()" class="flex-1 min-w-[170px] h-8 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono']" />
+      <div id="qgSlotsContainer" class="flex flex-wrap items-center gap-2"></div>
+      <input type="text" id="qgCustomTimes" placeholder="Thêm giờ khác (VD: 23:00)" oninput="updateQuickGenPreview()" class="flex-1 min-w-[160px] h-8 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono']" />
       <button type="button" onclick="generateBulkShowtimes()" class="px-4 py-1.5 bg-[#121316] hover:bg-[#BA2D27] text-white text-xs font-['JetBrains_Mono'] font-bold transition-colors">
         Tạo Lịch Hàng Loạt
       </button>
@@ -87,17 +80,35 @@
     return (p[0] || 0) * 60 + (p[1] || 0);
   }
 
-  function autoSpaceShowtimes() {
+  function renderAutoSlotsByDuration() {
+    var container = document.getElementById('qgSlotsContainer');
+    var hint = document.getElementById('qgSlotHint');
+    if (!container) return;
+
     var dur = getMovieDurationMinutes();
-    var step = Math.ceil((dur + 15) / 5) * 5;
-    var slots = [];
-    for (var cur = 8 * 60 + 30; cur <= 22 * 60 + 15; cur += step) {
+    var step = Math.ceil((dur + 15) / 5) * 5; // Thời lượng phim + 15p dọn phòng, làm tròn 5p
+    if (hint) {
+      hint.textContent = 'Khung giờ tự chia (08:30 – 24:00, mỗi suất cách ' + step + 'p = ' + dur + 'p phim + 15p dọn phòng):';
+    }
+
+    container.innerHTML = '';
+    for (var cur = 8 * 60 + 30; cur + dur <= 24 * 60; cur += step) {
       var hh = String(Math.floor(cur / 60)).padStart(2, '0');
       var mm = String(cur % 60).padStart(2, '0');
-      slots.push(hh + ':' + mm);
+      var slot = hh + ':' + mm;
+
+      var lbl = document.createElement('label');
+      lbl.className = 'inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#E5E0D5] cursor-pointer font-[\'JetBrains_Mono\'] text-[11px] font-bold';
+      var chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'qg-time accent-[#BA2D27]';
+      chk.value = slot;
+      chk.checked = true;
+      chk.onchange = updateQuickGenPreview;
+      lbl.appendChild(chk);
+      lbl.appendChild(document.createTextNode(' ' + slot));
+      container.appendChild(lbl);
     }
-    document.querySelectorAll('.qg-time').forEach(function(el) { el.checked = false; });
-    document.getElementById('qgCustomTimes').value = slots.join(', ');
     updateQuickGenPreview();
   }
 
@@ -123,13 +134,6 @@
       return;
     }
     box.textContent = 'Dự kiến tạo: ' + cfg.days + ' ngày × ' + cfg.cinemas.length + ' rạp × ' + cfg.rooms.length + ' phòng = ' + totalRows + ' dòng (' + cfg.times.length + ' suất/ngày: ' + cfg.times.join(', ') + ').';
-  }
-
-  function applyTimePreset(list) {
-    document.querySelectorAll('.qg-time').forEach(function(el) {
-      el.checked = list.indexOf(el.value) !== -1;
-    });
-    updateQuickGenPreview();
   }
 
   function clearAllShowtimes() {
@@ -180,7 +184,7 @@
 
   document.addEventListener('DOMContentLoaded', function() {
     var durInput = document.querySelector('input[name="duration"]');
-    if (durInput) durInput.addEventListener('input', updateQuickGenPreview);
-    updateQuickGenPreview();
+    if (durInput) durInput.addEventListener('input', renderAutoSlotsByDuration);
+    renderAutoSlotsByDuration();
   });
 </script>
