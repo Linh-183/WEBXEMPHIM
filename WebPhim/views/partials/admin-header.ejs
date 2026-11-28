@@ -97,68 +97,78 @@
       </a>
     </div>
 
+    <% const cp = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : ''; %>
     <!-- Navigation Menu Groups -->
-    <nav class="flex-1 px-3 py-6 space-y-6 text-xs font-semibold font-['Plus_Jakarta_Sans']" id="admin-sidebar-nav">
+    <nav class="flex-1 px-3 py-5 space-y-5 text-[13px] font-semibold font-['Plus_Jakarta_Sans']" id="admin-sidebar-nav">
       
       <!-- Group 1: TỔNG QUAN & BÁO CÁO -->
       <div>
-        <span class="px-3 text-[10px] font-bold font-['JetBrains_Mono'] text-white/40 uppercase tracking-widest block mb-2">
-          01. TỔNG QUAN & DOANH THU
+        <span class="px-3 text-[10px] font-bold font-['JetBrains_Mono'] text-[#A6AAB6] uppercase tracking-widest block mb-2">
+          01. TỔNG QUAN &amp; DOANH THU
         </span>
         <div class="space-y-1">
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin">
-            Dashboard Tổng Quan
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp === '/admin' || cp === '/admin/' ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin">
+            <span>Dashboard Tổng Quan</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin/bao-cao">
-            Báo Cáo Doanh Thu
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp.startsWith('/admin/bao-cao') ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin/bao-cao">
+            <span>Báo Cáo Doanh Thu</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin/giao-dich">
-            Quản Lý Giao Dịch
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp.startsWith('/admin/giao-dich') ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin/giao-dich">
+            <span>Quản Lý Giao Dịch</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
         </div>
       </div>
 
       <!-- Group 2: QUẢN LÝ PHIM & SUẤT CHIẾU -->
       <div>
-        <span class="px-3 text-[10px] font-bold font-['JetBrains_Mono'] text-white/40 uppercase tracking-widest block mb-2">
-          02. ĐIỆN ẢNH & LỊCH CHIẾU
+        <span class="px-3 text-[10px] font-bold font-['JetBrains_Mono'] text-[#A6AAB6] uppercase tracking-widest block mb-2">
+          02. ĐIỆN ẢNH &amp; LỊCH CHIẾU
         </span>
         <div class="space-y-1">
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin/phim">
-            Danh Mục Phim
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp.startsWith('/admin/phim') ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin/phim">
+            <span>Danh Mục Phim</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin/suat-chieu">
-            Quản Lý Suất Chiếu
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp.startsWith('/admin/suat-chieu') ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin/suat-chieu">
+            <span>Quản Lý Suất Chiếu</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
         </div>
       </div>
 
       <!-- Group 3: GHẾ NGỒI & F&B -->
       <div>
-        <span class="px-3 text-[10px] font-bold font-['JetBrains_Mono'] text-white/40 uppercase tracking-widest block mb-2">
-          03. GHẾ NGỒI & F&B
+        <span class="px-3 text-[10px] font-bold font-['JetBrains_Mono'] text-[#A6AAB6] uppercase tracking-widest block mb-2">
+          03. GHẾ NGỒI &amp; F&amp;B
         </span>
         <div class="space-y-1">
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin/so-do-ghe">
-            Sơ Đồ Ghế Phòng
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp.startsWith('/admin/so-do-ghe') ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin/so-do-ghe">
+            <span>Sơ Đồ Ghế Phòng</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin/combo">
-            Bắp Nước & Combo
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp.startsWith('/admin/combo') ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin/combo">
+            <span>Bắp Nước &amp; Combo</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
         </div>
       </div>
 
       <!-- Group 4: KHUYẾN MÃI & KHÁCH HÀNG -->
       <div>
-        <span class="px-3 text-[10px] font-bold font-['JetBrains_Mono'] text-white/40 uppercase tracking-widest block mb-2">
-          04. ƯU ĐÃI & TÀI KHOẢN
+        <span class="px-3 text-[10px] font-bold font-['JetBrains_Mono'] text-[#A6AAB6] uppercase tracking-widest block mb-2">
+          04. ƯU ĐÃI &amp; TÀI KHOẢN
         </span>
         <div class="space-y-1">
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin/khuyen-mai">
-            Quản Lý Voucher & Ưu Đãi
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp.startsWith('/admin/khuyen-mai') ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin/khuyen-mai">
+            <span>Quản Lý Voucher &amp; Ưu Đãi</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
-          <a class="block px-3 py-2 text-white/80 hover:text-white hover:bg-white/10 transition-all font-medium" href="/admin/nguoi-dung">
-            Danh Sách Người Dùng
+          <a class="flex items-center justify-between px-3 py-2 rounded-sm transition-all <%= cp.startsWith('/admin/nguoi-dung') ? 'bg-[#BA2D27] text-white font-bold shadow-sm' : 'text-white/85 hover:text-white hover:bg-white/10 font-medium' %>" href="/admin/nguoi-dung">
+            <span>Danh Sách Người Dùng</span>
+            <span class="text-[11px] opacity-70">›</span>
           </a>
         </div>
       </div>
@@ -166,14 +176,12 @@
     </nav>
 
     <!-- Bottom Sidebar Return to Website -->
-    <div class="p-4 border-t border-white/10 bg-[#0E1015] font-['JetBrains_Mono'] text-xs">
-      <a href="/" class="flex items-center gap-2 text-white/70 hover:text-[#BA2D27] transition-colors py-2">
-        <span class="material-symbols-outlined text-base">arrow_back</span>
-        <span>Về Website Khách Hàng</span>
+    <div class="p-3.5 border-t border-white/15 bg-[#0E1015] font-['JetBrains_Mono'] text-xs space-y-2">
+      <a href="/" class="block w-full text-center px-3 py-2 border border-white/25 text-white hover:bg-white hover:text-[#121316] transition-colors font-semibold rounded-sm">
+        ← Về Website Khách Hàng
       </a>
-      <a href="/dang-xuat" class="flex items-center gap-2 text-[#BA2D27] hover:underline font-bold py-1">
-        <span class="material-symbols-outlined text-base">logout</span>
-        <span>Đăng Xuất Admin</span>
+      <a href="/dang-xuat" class="block w-full text-center px-3 py-2 bg-[#BA2D27]/20 border border-[#BA2D27]/60 text-[#FF807A] hover:bg-[#BA2D27] hover:text-white transition-colors font-bold rounded-sm">
+        Đăng Xuất Admin
       </a>
     </div>
 
