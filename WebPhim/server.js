@@ -31,9 +31,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 // 2. MIDDLEWARE XỬ LÝ DỮ LIỆU TỪ FORM (Rất quan trọng)
 // ==========================================
 // Đọc dữ liệu gửi lên từ thẻ <form> (ví dụ form cập nhật thông tin cá nhân)
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '10mb', parameterLimit: 20000 }));
 // Đọc dữ liệu định dạng JSON (dùng khi fetch/axios API)
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 // Hỗ trợ đọc dữ liệu text/plain và beacon payload khi người dùng thoát trang/đóng tab
 app.use(express.text({ type: ['text/*', 'application/json'] }));
 
