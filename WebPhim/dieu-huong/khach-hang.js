@@ -1756,6 +1756,42 @@ router.get('/dang-xuat', (req, res) => {
 });
 
 async function sendResetOtpEmail(toEmail, otpCode) {
+    const subject = `Rạp phim CineGo — Mã xác nhận đặt lại mật khẩu của bạn là ${otpCode}`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E5E0D5; background: #FAF8F5;">
+            <h2 style="color: #121316; margin-top: 0;">CINEGO — Khôi phục mật khẩu</h2>
+            <p style="color: #474A54; font-size: 14px;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${toEmail}</strong>.</p>
+            <p style="color: #474A54; font-size: 14px;">Mã xác nhận 6 số của bạn (có hiệu lực trong <strong>15 phút</strong>):</p>
+            <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #BA2D27; background: #FFFFFF; border: 2px solid #121316; padding: 14px; text-align: center; margin: 16px 0;">
+                ${otpCode}
+            </div>
+            <p style="color: #7A7E8B; font-size: 12px;">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>
+        </div>
+    `;
+
+    const webhookUrl = (process.env.GOOGLE_MAIL_WEBHOOK_URL || '').trim();
+    if (webhookUrl) {
+        const resp = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                to: toEmail,
+                subject,
+                html,
+                name: 'Rạp phim CineGo',
+                secret: process.env.GOOGLE_MAIL_SECRET || ''
+            }),
+            signal: AbortSignal.timeout(15000)
+        });
+        const text = await resp.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (_) {}
+        if (!resp.ok || (data && data.ok === false)) {
+            throw new Error((data && data.error) || `Apps Script HTTP ${resp.status}`);
+        }
+        return { sent: true };
+    }
+
     const smtpUser = process.env.SMTP_USER;
     const smtpPass = process.env.SMTP_PASS;
     if (!smtpUser || !smtpPass) {
@@ -1763,23 +1799,16 @@ async function sendResetOtpEmail(toEmail, otpCode) {
     }
     const transporter = nodemailer.createTransport({
         service: 'gmail',
-        auth: { user: smtpUser, pass: smtpPass }
+        auth: { user: smtpUser, pass: smtpPass },
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000
     });
     await transporter.sendMail({
         from: `"Rạp phim CineGo" <${smtpUser}>`,
         to: toEmail,
-        subject: `Rạp phim CineGo — Mã xác nhận đặt lại mật khẩu của bạn là ${otpCode}`,
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E5E0D5; background: #FAF8F5;">
-                <h2 style="color: #121316; margin-top: 0;">CINEGO — Khôi phục mật khẩu</h2>
-                <p style="color: #474A54; font-size: 14px;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${toEmail}</strong>.</p>
-                <p style="color: #474A54; font-size: 14px;">Mã xác nhận 6 số của bạn (có hiệu lực trong <strong>15 phút</strong>):</p>
-                <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #BA2D27; background: #FFFFFF; border: 2px solid #121316; padding: 14px; text-align: center; margin: 16px 0;">
-                    ${otpCode}
-                </div>
-                <p style="color: #7A7E8B; font-size: 12px;">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>
-            </div>
-        `
+        subject,
+        html
     });
     return { sent: true };
 }
