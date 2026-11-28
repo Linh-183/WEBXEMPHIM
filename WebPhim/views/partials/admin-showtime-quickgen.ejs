@@ -3,9 +3,9 @@
     <span class="font-['JetBrains_Mono'] text-[11px] font-bold text-[#121316] uppercase tracking-wider">
       Tạo Nhanh Lịch Chiếu Hàng Loạt
     </span>
-    <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B]">
-      Chọn ngày, rạp &amp; khung giờ → tạo tự động chỉ với 1 bấm
-    </span>
+    <button type="button" onclick="clearAllShowtimes()" class="text-[11px] font-['JetBrains_Mono'] font-bold text-[#BA2D27] hover:underline">
+      Xóa Toàn Bộ Lịch
+    </button>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -14,20 +14,22 @@
       <input type="date" id="qgStartDate" value="<%= new Date().toISOString().split('T')[0] %>" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono']" />
     </div>
     <div>
-      <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Số ngày liên tiếp</label>
+      <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Khoảng thời gian</label>
       <select id="qgDays" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-semibold">
         <option value="1">1 ngày</option>
         <option value="3" selected>3 ngày</option>
         <option value="5">5 ngày</option>
-        <option value="7">7 ngày</option>
+        <option value="7">7 ngày (1 tuần)</option>
+        <option value="14">14 ngày (2 tuần)</option>
+        <option value="30">30 ngày (1 tháng)</option>
       </select>
     </div>
     <div>
-      <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Phòng chiếu</label>
-      <select id="qgRoom" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-semibold">
-        <option value="Phòng 1">Phòng 1</option>
-        <option value="Phòng 2">Phòng 2</option>
-        <option value="Phòng 3">Phòng 3</option>
+      <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1">Mật độ ngày chiếu</label>
+      <select id="qgPattern" class="w-full h-9 bg-white border border-[#E5E0D5] px-2.5 text-xs font-semibold">
+        <option value="daily" selected>Hàng ngày liên tiếp</option>
+        <option value="sparse">Thưa dần (cách 1 ngày)</option>
+        <option value="weekend">Chỉ cuối tuần (T6, T7, CN)</option>
       </select>
     </div>
   </div>
@@ -45,48 +47,82 @@
     </label>
   </div>
 
-  <div class="flex flex-wrap items-center gap-2 text-xs">
-    <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase mr-1">Giờ chiếu:</span>
-    <% ['09:30', '13:15', '16:45', '19:30', '21:45'].forEach(function(slot, i) { %>
-      <label class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#E5E0D5] cursor-pointer font-['JetBrains_Mono'] text-[11px] font-bold">
-        <input type="checkbox" class="qg-time accent-[#BA2D27]" value="<%= slot %>" <%= i !== 2 ? 'checked' : '' %> /> <%= slot %>
-      </label>
-    <% }); %>
-    <input type="text" id="qgCustomTimes" placeholder="Thêm giờ khác (VD: 10:15, 23:00)" class="flex-1 min-w-[180px] h-8 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono']" />
-    <button type="button" onclick="generateBulkShowtimes()" class="px-4 py-1.5 bg-[#121316] hover:bg-[#BA2D27] text-white text-xs font-['JetBrains_Mono'] font-bold transition-colors">
-      Tạo Lịch Hàng Loạt
-    </button>
+  <div class="flex flex-wrap items-center gap-4 text-xs">
+    <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">Phòng chiếu:</span>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+      <input type="checkbox" class="qg-room accent-[#BA2D27]" value="Phòng 1" checked /> Phòng 1
+    </label>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+      <input type="checkbox" class="qg-room accent-[#BA2D27]" value="Phòng 2" /> Phòng 2
+    </label>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+      <input type="checkbox" class="qg-room accent-[#BA2D27]" value="Phòng 3" /> Phòng 3
+    </label>
+  </div>
+
+  <div class="space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">Chọn khung giờ chiếu:</span>
+      <div class="flex flex-wrap gap-1.5 text-[10px] font-['JetBrains_Mono']">
+        <button type="button" onclick="applyTimePreset(['08:30','12:00','15:30','19:00','21:30'])" class="px-2 py-0.5 bg-white border border-[#E5E0D5] hover:border-[#121316]">Dày (5 suất)</button>
+        <button type="button" onclick="applyTimePreset(['19:00','21:30'])" class="px-2 py-0.5 bg-white border border-[#E5E0D5] hover:border-[#121316]">Thưa (2 suất tối)</button>
+        <button type="button" onclick="applyTimePreset(['08:30','10:15','12:00','13:45','15:30','17:15','19:00','20:45','22:15'])" class="px-2 py-0.5 bg-white border border-[#E5E0D5] hover:border-[#121316]">Chọn hết</button>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <% ['08:30', '10:15', '12:00', '13:45', '15:30', '17:15', '19:00', '20:45', '22:15'].forEach(function(slot) { %>
+        <label class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#E5E0D5] cursor-pointer font-['JetBrains_Mono'] text-[11px] font-bold">
+          <input type="checkbox" class="qg-time accent-[#BA2D27]" value="<%= slot %>" <%= ['08:30','12:00','15:30','19:00','21:30'].includes(slot) ? 'checked' : '' %> /> <%= slot %>
+        </label>
+      <% }); %>
+      <input type="text" id="qgCustomTimes" placeholder="Giờ khác (VD: 21:30, 23:15)" class="flex-1 min-w-[170px] h-8 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono']" />
+      <button type="button" onclick="generateBulkShowtimes()" class="px-4 py-1.5 bg-[#121316] hover:bg-[#BA2D27] text-white text-xs font-['JetBrains_Mono'] font-bold transition-colors">
+        Tạo Lịch Hàng Loạt
+      </button>
+    </div>
   </div>
 </div>
 
 <script>
+  function applyTimePreset(list) {
+    document.querySelectorAll('.qg-time').forEach(function(el) {
+      el.checked = list.indexOf(el.value) !== -1;
+    });
+  }
+
+  function clearAllShowtimes() {
+    var container = document.getElementById('showtimeRowsContainer');
+    if (container) container.innerHTML = '';
+  }
+
   function generateBulkShowtimes() {
     var container = document.getElementById('showtimeRowsContainer');
     if (!container) return;
     var startStr = document.getElementById('qgStartDate').value;
     var days = parseInt(document.getElementById('qgDays').value, 10) || 1;
-    var room = document.getElementById('qgRoom').value || 'Phòng 1';
+    var pattern = document.getElementById('qgPattern').value || 'daily';
     var cinemas = Array.from(document.querySelectorAll('.qg-cinema:checked')).map(function(el) { return el.value; });
+    var rooms = Array.from(document.querySelectorAll('.qg-room:checked')).map(function(el) { return el.value; });
     var times = Array.from(document.querySelectorAll('.qg-time:checked')).map(function(el) { return el.value; });
     var customRaw = (document.getElementById('qgCustomTimes').value || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
     customRaw.forEach(function(t) { if (times.indexOf(t) === -1) times.push(t); });
 
-    if (!startStr || cinemas.length === 0 || times.length === 0) {
-      alert('Vui lòng chọn ngày bắt đầu, ít nhất 1 cụm rạp và 1 giờ chiếu!');
+    if (!startStr || cinemas.length === 0 || rooms.length === 0 || times.length === 0) {
+      alert('Vui lòng chọn ngày bắt đầu, ít nhất 1 cụm rạp, 1 phòng chiếu và 1 giờ chiếu!');
       return;
     }
 
-    // Xóa dòng trống mặc định nếu chưa nhập giờ chiếu
     var firstInputs = container.querySelectorAll('input[name="show_times"]');
     if (firstInputs.length === 1 && !firstInputs[0].value.trim()) {
-      firstInputs[0].closest('.grid').remove();
+      firstInputs[0].closest('.showtime-row, .grid').remove();
     }
 
     var existingKeys = new Set();
-    container.querySelectorAll('.grid').forEach(function(row) {
+    container.querySelectorAll('.showtime-row, .grid').forEach(function(row) {
       var c = row.querySelector('select[name="cinema"]');
+      var r = row.querySelector('select[name="room"]');
       var d = row.querySelector('input[name="show_date"]');
-      if (c && d) existingKeys.add(c.value + '|' + d.value);
+      if (c && r && d) existingKeys.add(c.value + '|' + r.value + '|' + d.value);
     });
 
     var parts = startStr.split('-').map(Number);
@@ -94,19 +130,25 @@
     var timesStr = times.join(', ');
 
     for (var dIdx = 0; dIdx < days; dIdx++) {
+      if (pattern === 'sparse' && dIdx % 2 === 1) continue;
       var dt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + dIdx);
+      var dow = dt.getDay(); // 0=CN, 5=T6, 6=T7
+      if (pattern === 'weekend' && dow !== 0 && dow !== 5 && dow !== 6) continue;
+
       var ymd = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
       cinemas.forEach(function(cinema) {
-        if (existingKeys.has(cinema + '|' + ymd)) return;
-        addShowtimeRow();
-        var rows = container.querySelectorAll('.grid');
-        var lastRow = rows[rows.length - 1];
-        if (!lastRow) return;
-        lastRow.querySelector('select[name="cinema"]').value = cinema;
-        lastRow.querySelector('select[name="room"]').value = room;
-        lastRow.querySelector('input[name="show_date"]').value = ymd;
-        lastRow.querySelector('input[name="show_times"]').value = timesStr;
-        existingKeys.add(cinema + '|' + ymd);
+        rooms.forEach(function(room) {
+          if (existingKeys.has(cinema + '|' + room + '|' + ymd)) return;
+          addShowtimeRow();
+          var rows = container.querySelectorAll('.showtime-row, .grid');
+          var lastRow = rows[rows.length - 1];
+          if (!lastRow) return;
+          lastRow.querySelector('select[name="cinema"]').value = cinema;
+          lastRow.querySelector('select[name="room"]').value = room;
+          lastRow.querySelector('input[name="show_date"]').value = ymd;
+          lastRow.querySelector('input[name="show_times"]').value = timesStr;
+          existingKeys.add(cinema + '|' + room + '|' + ymd);
+        });
       });
     }
   }

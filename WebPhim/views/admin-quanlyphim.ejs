@@ -165,35 +165,7 @@
 
             <%- include('partials/admin-showtime-quickgen') %>
 
-            <div class="space-y-3" id="showtimeRowsContainer">
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 p-3 bg-white border border-[#E5E0D5]">
-                <div class="flex flex-col">
-                  <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate" title="Cụm rạp">Cụm rạp</label>
-                  <select name="cinema" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-                    <option value="CGV Kim Cúc Plaza">CGV Kim Cúc Plaza</option>
-                    <option value="Starlight Nguyễn Kim">Starlight Nguyễn Kim</option>
-                    <option value="DCine Quy Nhơn">DCine Quy Nhơn</option>
-                  </select>
-                </div>
-                <div class="flex flex-col">
-                  <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate" title="Phòng chiếu">Phòng chiếu</label>
-                  <select name="room" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-                    <option value="Phòng 1">Phòng 1</option>
-                    <option value="Phòng 2">Phòng 2</option>
-                    <option value="Phòng 3">Phòng 3</option>
-                  </select>
-                </div>
-                <div class="flex flex-col">
-                  <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate" title="Ngày chiếu">Ngày chiếu</label>
-                  <input type="date" name="show_date" value="<%= new Date().toISOString().split('T')[0] %>" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] focus:outline-none focus:border-[#121316]" />
-                </div>
-                <div class="flex flex-col">
-                  <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate" title="Giờ chiếu tùy ý (VD: 08:30, 14:15, 20:00)">Giờ chiếu (Tự nhập giờ, cách nhau dấu phẩy)</label>
-                  <input type="text" name="show_times" placeholder="Nhập giờ chiếu tùy ý (VD: 08:30, 14:15, 20:00)" value="" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] font-bold text-[#121316] focus:outline-none focus:border-[#121316]" onblur="formatShowtimeInput(this)" />
-                  <span class="text-[9px] text-[#7A7E8B] font-['JetBrains_Mono'] mt-1">Định dạng HH:MM, cách nhau bởi dấu phẩy</span>
-                </div>
-              </div>
-            </div>
+            <div class="space-y-3" id="showtimeRowsContainer"></div>
 
             <div class="pt-2 border-t border-[#E5E0D5]">
               <button type="button" onclick="addShowtimeRow()" class="px-3 py-1.5 bg-white border border-[#121316] hover:bg-[#121316] hover:text-white text-xs font-['JetBrains_Mono'] font-bold text-[#121316] transition-all flex items-center gap-1.5">
@@ -457,9 +429,9 @@
     const container = document.getElementById('showtimeRowsContainer');
     if (!container) return;
     const newRow = document.createElement('div');
-    newRow.className = 'grid grid-cols-1 sm:grid-cols-4 gap-3 p-3 bg-white border border-[#E5E0D5] relative';
+    newRow.className = 'showtime-row grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 bg-white border border-[#E5E0D5] relative';
     newRow.innerHTML = `
-      <div class="flex flex-col">
+      <div class="sm:col-span-3 flex flex-col">
         <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Cụm rạp</label>
         <select name="cinema" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
           <option value="CGV Kim Cúc Plaza">CGV Kim Cúc Plaza</option>
@@ -467,7 +439,7 @@
           <option value="DCine Quy Nhơn">DCine Quy Nhơn</option>
         </select>
       </div>
-      <div class="flex flex-col">
+      <div class="sm:col-span-2 flex flex-col">
         <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Phòng chiếu</label>
         <select name="room" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
           <option value="Phòng 1">Phòng 1</option>
@@ -475,16 +447,16 @@
           <option value="Phòng 3">Phòng 3</option>
         </select>
       </div>
-      <div class="flex flex-col">
+      <div class="sm:col-span-2 flex flex-col">
         <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Ngày chiếu</label>
         <input type="date" name="show_date" value="<%= new Date().toISOString().split('T')[0] %>" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] focus:outline-none focus:border-[#121316]" />
       </div>
-      <div class="flex flex-col">
+      <div class="sm:col-span-5 flex flex-col">
         <div class="flex items-center justify-between h-5 mb-1.5">
-          <label class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] whitespace-nowrap truncate">Giờ chiếu (Tự nhập)</label>
-          <button type="button" onclick="this.closest('.grid').remove()" class="text-[10px] font-bold text-[#BA2D27] hover:underline">✕ Xóa</button>
+          <label class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] whitespace-nowrap truncate">Giờ chiếu (cách nhau dấu phẩy)</label>
+          <button type="button" onclick="this.closest('.showtime-row').remove()" class="text-[10px] font-bold text-[#BA2D27] hover:underline">✕ Xóa</button>
         </div>
-        <input type="text" name="show_times" placeholder="Nhập giờ chiếu tùy ý (VD: 08:30, 14:15, 20:00)" value="" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] font-bold text-[#121316] focus:outline-none focus:border-[#121316]" onblur="formatShowtimeInput(this)" />
+        <input type="text" name="show_times" placeholder="VD: 08:30, 12:00, 15:30, 19:00, 21:30" value="" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] font-bold text-[#121316] focus:outline-none focus:border-[#121316]" onblur="formatShowtimeInput(this)" />
       </div>
     `;
     container.appendChild(newRow);
