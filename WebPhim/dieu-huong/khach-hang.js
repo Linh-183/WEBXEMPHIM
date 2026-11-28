@@ -1850,27 +1850,43 @@ router.post('/quen-mat-khau', async (req, res) => {
 });
 
 router.get('/dat-lai-mat-khau', (req, res) => {
+    const isPasswordStep = req.query.step === 'password';
+    if (isPasswordStep) {
+        if (!req.session.resetVerified) {
+            return res.redirect(`/dat-lai-mat-khau?error=${encodeURIComponent('Vui lòng xác nhận mã OTP trước khi đặt mật khẩu mới.')}`);
+        }
+        return res.render('trangdatlaimk', {
+            step: 'password',
+            token: '',
+            email: req.session.resetVerified.email || '',
+            success: req.query.success || null,
+            error: req.query.error || null,
+            title: 'Thiết Lập Mật Khẩu Mới — CineGo'
+        });
+    }
     res.render('trangdatlaimk', {
+        step: 'otp',
         token: '',
         email: req.query.email || '',
         success: req.query.success || null,
         error: req.query.error || null,
-        title: 'Nhập Mã Xác Nhận & Đặt Lại Mật Khẩu — CineGo'
+        title: 'Xác Nhận Mã OTP — CineGo'
     });
 });
 
-router.post('/dat-lai-mat-khau', async (req, res) => {
+router.post('/xac-nhan-otp', async (req, res) => {
     try {
-        const { email, otp, newPassword, confirmPassword } = req.body;
+        const { email, otp } = req.body;
         const normalizedEmail = (email || '').toLowerCase().trim();
         const cleanOtp = (otp || '').trim();
 
         const renderOtpErr = (msg) => res.render('trangdatlaimk', {
+            step: 'otp',
             token: '',
             email: normalizedEmail,
             success: null,
             error: msg,
-            title: 'Nhập Mã Xác Nhận & Đặt Lại Mật Khẩu — CineGo'
+            title: 'Xác Nhận Mã OTP — CineGo'
         });
 
         if (!normalizedEmail || !/^\d{6}$/.test(cleanOtp)) {
@@ -1888,14 +1904,58 @@ router.post('/dat-lai-mat-khau', async (req, res) => {
             return renderOtpErr('Mã xác nhận không đúng hoặc đã hết hạn (quá 15 phút).');
         }
 
+        req.session.resetVerified = { email: user.email, tokenHash: otpHash };
+        return res.redirect(`/dat-lai-mat-khau?step=password&success=${encodeURIComponent('Xác nhận mã OTP thành công! Vui lòng nhập mật khẩu mới.')}`);
+    } catch (error) {
+        console.error("Lỗi xác nhận OTP:", error);
+        res.render('trangdatlaimk', {
+            step: 'otp',
+            token: '',
+            email: req.body.email || '',
+            success: null,
+            error: 'Lỗi kiểm tra mã OTP: ' + error.message,
+            title: 'Xác Nhận Mã OTP — CineGo'
+        });
+    }
+});
+
+router.post('/dat-lai-mat-khau', async (req, res) => {
+    try {
+        const verified = req.session.resetVerified;
+        if (!verified || !verified.email || !verified.tokenHash) {
+            return res.redirect(`/dat-lai-mat-khau?error=${encodeURIComponent('Phiên xác nhận OTP đã hết hạn. Vui lòng nhập lại mã OTP.')}`);
+        }
+
+        const { newPassword, confirmPassword } = req.body;
+        const renderPwErr = (msg) => res.render('trangdatlaimk', {
+            step: 'password',
+            token: '',
+            email: verified.email,
+            success: null,
+            error: msg,
+            title: 'Thiết Lập Mật Khẩu Mới — CineGo'
+        });
+
+        const user = await User.findOne({
+            email: verified.email,
+            resetPasswordToken: verified.tokenHash,
+            resetPasswordExpires: { $gt: Date.now() }
+        });
+
+        if (!user) {
+            delete req.session.resetVerified;
+            return res.redirect(`/dat-lai-mat-khau?error=${encodeURIComponent('Mã xác nhận đã hết hạn (quá 15 phút). Vui lòng gửi lại yêu cầu.')}`);
+        }
+
         const pwCheck = validatePasswordStrength(newPassword);
-        if (!pwCheck.valid) return renderOtpErr(pwCheck.message);
-        if (newPassword !== confirmPassword) return renderOtpErr('Mật khẩu mới và xác nhận mật khẩu không khớp!');
+        if (!pwCheck.valid) return renderPwErr(pwCheck.message);
+        if (newPassword !== confirmPassword) return renderPwErr('Mật khẩu mới và xác nhận mật khẩu không khớp!');
 
         user.matKhau = await bcrypt.hash(newPassword, 10);
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
         await user.save();
+        delete req.session.resetVerified;
 
         res.render('trangdangnhap', {
             success: 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập với mật khẩu mới.',
@@ -1905,13 +1965,14 @@ router.post('/dat-lai-mat-khau', async (req, res) => {
             returnTo: ''
         });
     } catch (error) {
-        console.error("Lỗi xác nhận OTP đặt lại mật khẩu:", error);
+        console.error("Lỗi đặt lại mật khẩu:", error);
         res.render('trangdatlaimk', {
+            step: 'password',
             token: '',
-            email: req.body.email || '',
+            email: (req.session.resetVerified && req.session.resetVerified.email) || '',
             success: null,
             error: 'Lỗi cập nhật mật khẩu: ' + error.message,
-            title: 'Nhập Mã Xác Nhận & Đặt Lại Mật Khẩu — CineGo'
+            title: 'Thiết Lập Mật Khẩu Mới — CineGo'
         });
     }
 });
