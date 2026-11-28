@@ -84,7 +84,10 @@
 
               <!-- Right Column: Compact 3:4 Poster Canvas (Responsive across all mobile screen widths) -->
               <div class="lg:col-span-5 flex justify-center lg:justify-end items-center w-full">
-                <div class="cinego-hero-poster-frame bg-[#151820] border border-white/20 shadow-2xl relative overflow-hidden w-[240px] xs:w-[280px] sm:w-[320px] h-[320px] xs:h-[373px] sm:h-[426px] shrink-0 mx-auto">
+                <div onclick="openMovieDetailModal('<%= item._id %>')"
+                     role="button" tabindex="0"
+                     title="Bấm để xem thông tin chi tiết phim"
+                     class="cinego-hero-poster-frame cursor-pointer bg-[#151820] border border-white/20 hover:border-[#BA2D27] transition-colors shadow-2xl relative overflow-hidden w-[240px] xs:w-[280px] sm:w-[320px] h-[320px] xs:h-[373px] sm:h-[426px] shrink-0 mx-auto">
                   <img src="<%= item.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80' %>" 
                        alt="<%= item.title %>" 
                        class="w-full h-full object-cover object-center filter brightness-[0.9] contrast-[1.05]" 
@@ -104,7 +107,7 @@
                     </span>
                     <div class="flex items-center justify-between text-xs font-['JetBrains_Mono']">
                       <span class="text-white font-bold truncate max-w-[190px]"><%= item.title %></span>
-                      <a href="/dat-ve/<%= item._id %>" class="text-[#BA2D27] hover:underline font-bold shrink-0 ml-2">Chọn Ghế →</a>
+                      <a href="/dat-ve/<%= item._id %>" onclick="event.stopPropagation()" class="text-[#BA2D27] hover:underline font-bold shrink-0 ml-2">Chọn Ghế →</a>
                     </div>
                   </div>
                 </div>
@@ -188,8 +191,11 @@
           <% heroList.forEach(function(m, idx) { %>
             <div class="bg-white border border-[#E5E0D5] flex flex-col justify-between group hover:border-[#121316] transition-all">
               <div>
-                <div class="relative aspect-[3/4] bg-[#F3EFE6] overflow-hidden">
-                  <img src="<%= m.posterUrl %>" alt="<%= m.title %>" class="w-full h-full object-cover transition-opacity group-hover:opacity-95" />
+                <div onclick="openMovieDetailModal('<%= m._id %>')"
+                     role="button" tabindex="0"
+                     title="Bấm để xem thông tin chi tiết phim"
+                     class="relative aspect-[3/4] bg-[#F3EFE6] overflow-hidden cursor-pointer">
+                  <img src="<%= m.posterUrl %>" alt="<%= m.title %>" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   <span class="absolute top-3 left-3 px-2 py-0.5 bg-[#BA2D27] text-white font-['JetBrains_Mono'] text-[10px] font-bold uppercase">
                     <%= m.ageRating || 'P' %>
                   </span>
@@ -652,6 +658,113 @@
       startAutoPlay();
     });
   })();
+</script>
+
+<!-- Movie Detail Quick-View Modal -->
+<div id="movieDetailModal" class="hidden fixed inset-0 z-[9990] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeMovieDetailModal()">
+  <div class="bg-[#FAF8F5] border-2 border-[#121316] max-w-3xl w-full shadow-2xl overflow-hidden relative animate-fade-in max-h-[90vh] overflow-y-auto">
+    <button type="button" onclick="closeMovieDetailModal()" aria-label="Đóng" class="absolute top-3 right-3 z-10 w-8 h-8 flex items-center justify-center bg-[#121316] text-white hover:bg-[#BA2D27] transition-colors">
+      <span class="material-symbols-outlined text-lg">close</span>
+    </button>
+    <div class="grid grid-cols-1 md:grid-cols-12">
+      <div class="md:col-span-5 bg-[#0E1015] relative aspect-[3/4] md:aspect-auto">
+        <img id="mdmPoster" src="" alt="" class="w-full h-full object-cover" />
+        <span id="mdmAge" class="absolute top-3 left-3 px-2.5 py-1 bg-[#BA2D27] text-white font-['JetBrains_Mono'] text-xs font-bold uppercase"></span>
+      </div>
+      <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
+        <div class="space-y-3">
+          <span id="mdmGenre" class="font-['JetBrains_Mono'] text-[11px] font-bold uppercase tracking-wider text-[#A6853B] block"></span>
+          <h2 id="mdmTitle" class="font-serif text-2xl sm:text-3xl font-bold text-[#121316] leading-tight"></h2>
+          <div class="grid grid-cols-2 gap-3 py-3 border-y border-[#E5E0D5] text-xs">
+            <div>
+              <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase block">Đạo Diễn</span>
+              <span id="mdmDirector" class="font-semibold text-[#121316]"></span>
+            </div>
+            <div>
+              <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase block">Thời Lượng</span>
+              <span id="mdmDuration" class="font-semibold text-[#121316]"></span>
+            </div>
+            <div>
+              <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase block">Khởi Chiếu</span>
+              <span id="mdmRelease" class="font-semibold text-[#121316]"></span>
+            </div>
+            <div>
+              <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase block">Giá Vé Từ</span>
+              <span id="mdmPrice" class="font-bold text-[#BA2D27]"></span>
+            </div>
+          </div>
+          <div>
+            <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase block mb-1">Nội Dung Tóm Tắt</span>
+            <p id="mdmDesc" class="text-xs sm:text-sm text-[#474A54] leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 pt-2">
+          <a id="mdmBookLink" href="#" class="btn-editorial-primary text-xs !py-2.5 !px-5">
+            Đặt Vé Ngay →
+          </a>
+          <a id="mdmPageLink" href="#" class="btn-editorial-secondary text-xs !py-2.5 !px-4">
+            Xem Trang Chi Tiết
+          </a>
+          <button id="mdmTrailerBtn" type="button" class="btn-editorial-secondary text-xs !py-2.5 !px-4 flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">play_circle</span>
+            <span>Trailer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.__CINEGO_HOME_MOVIES__ = <%- JSON.stringify(((typeof heroList !== 'undefined' && Array.isArray(heroList)) ? heroList : []).map(function(m) {
+    return {
+      id: String(m._id || ''),
+      title: m.title || '',
+      posterUrl: m.posterUrl || '',
+      genre: m.genre || 'Điện ảnh',
+      ageRating: m.ageRating || 'P',
+      director: m.director || 'Đang cập nhật',
+      duration: m.duration || 120,
+      releaseDate: m.releaseDate ? new Date(m.releaseDate).toLocaleDateString('vi-VN') : 'Đang chiếu',
+      price: Number(m.price) || 75000,
+      description: m.description || 'Tác phẩm điện ảnh đang chiếu tại hệ thống rạp CineGo Quy Nhơn.',
+      trailerUrl: m.trailerUrl || ''
+    };
+  })).replace(/</g, '\\u003c') %>;
+
+  function openMovieDetailModal(movieId) {
+    var list = window.__CINEGO_HOME_MOVIES__ || [];
+    var m = list.find(function(item) { return item.id === String(movieId); });
+    if (!m) { window.location.href = '/chi-tiet-phim/' + movieId; return; }
+    document.getElementById('mdmPoster').src = m.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80';
+    document.getElementById('mdmPoster').alt = m.title;
+    document.getElementById('mdmAge').textContent = m.ageRating;
+    document.getElementById('mdmGenre').textContent = m.genre;
+    document.getElementById('mdmTitle').textContent = m.title;
+    document.getElementById('mdmDirector').textContent = m.director;
+    document.getElementById('mdmDuration').textContent = m.duration + ' Phút';
+    document.getElementById('mdmRelease').textContent = m.releaseDate;
+    document.getElementById('mdmPrice').textContent = m.price.toLocaleString('vi-VN') + ' đ';
+    document.getElementById('mdmDesc').textContent = m.description;
+    document.getElementById('mdmBookLink').href = '/dat-ve/' + m.id;
+    document.getElementById('mdmPageLink').href = '/chi-tiet-phim/' + m.id;
+    var trailerBtn = document.getElementById('mdmTrailerBtn');
+    if (m.trailerUrl && typeof openTrailerModal === 'function') {
+      trailerBtn.classList.remove('hidden');
+      trailerBtn.onclick = function() { closeMovieDetailModal(); openTrailerModal(m.trailerUrl, m.title + ' (Trailer)'); };
+    } else {
+      trailerBtn.classList.add('hidden');
+    }
+    document.getElementById('movieDetailModal').classList.remove('hidden');
+  }
+
+  function closeMovieDetailModal() {
+    document.getElementById('movieDetailModal').classList.add('hidden');
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeMovieDetailModal();
+  });
 </script>
 
 <%- include('partials/footer') %>
