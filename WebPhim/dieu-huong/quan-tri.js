@@ -605,15 +605,45 @@ router.get('/suat-chieu', async (req, res) => {
                         showtimesList.push({
                             movieTitle: m.title,
                             cinema: st.cinema,
-                            room: st.room,
+                            room: st.room || 'Phòng 1',
                             date: st.date,
                             times: timesArr.join(', '),
-                            duration: m.duration || 120
+                            timesArr,
+                            duration: m.duration || 120,
+                            hasConflict: false,
+                            conflictWith: ''
                         });
                     }
                 });
             }
         });
+
+        // Kiểm tra xung đột lịch chiếu thực tế theo (Cụm rạp + Phòng + Ngày), cộng 15 phút dọn phòng
+        const toMin = (t) => {
+            const [h, min] = String(t).split(':').map(Number);
+            return (h || 0) * 60 + (min || 0);
+        };
+        for (let i = 0; i < showtimesList.length; i++) {
+            for (let j = i + 1; j < showtimesList.length; j++) {
+                const a = showtimesList[i];
+                const b = showtimesList[j];
+                if (a.cinema !== b.cinema || a.room !== b.room || a.date !== b.date) continue;
+                for (const tA of a.timesArr) {
+                    const sA = toMin(tA);
+                    const eA = sA + a.duration + 15;
+                    for (const tB of b.timesArr) {
+                        const sB = toMin(tB);
+                        const eB = sB + b.duration + 15;
+                        if (sA < eB && sB < eA) {
+                            a.hasConflict = true;
+                            a.conflictWith = `${b.movieTitle} (${tB})`;
+                            b.hasConflict = true;
+                            b.conflictWith = `${a.movieTitle} (${tA})`;
+                        }
+                    }
+                }
+            }
+        }
 
         res.render('admin-quanlysuatchieu', {
             user: req.session.user,
@@ -637,20 +667,25 @@ router.get('/so-do-ghe', async (req, res) => {
                 { name: 'DCine Quy Nhơn', location: 'Ngã ba Đống Đa, P. Thị Nại, TP. Quy Nhơn' }
             ];
         }
-        let seatConfig = await SeatConfig.findOne().lean();
+        const selectedCinema = req.query.cinema || 'CGV Kim Cúc Plaza';
+        let seatConfig = await SeatConfig.findOne({ cinema: selectedCinema }).lean();
         if (!seatConfig) {
+            const fallback = await SeatConfig.findOne({ cinema: { $in: ['all', null, undefined] } }).lean();
             const created = await new SeatConfig({
-                rows: 6,
-                cols: 10,
-                priceStandard: 75000,
-                priceVIP: 95000,
-                priceCouple: 170000
+                cinema: selectedCinema,
+                rows: fallback?.rows || 6,
+                cols: fallback?.cols || 10,
+                priceStandard: fallback?.priceStandard || 75000,
+                priceVIP: fallback?.priceVIP || 95000,
+                priceCouple: fallback?.priceCouple || 170000,
+                seatMatrix: fallback?.seatMatrix || {}
             }).save();
             seatConfig = created.toObject();
         }
         res.render('admin-sodoghe', { 
             user: req.session.user, 
-            cinemas, 
+            cinemas,
+            selectedCinema,
             seatConfig,
             success: req.query.success || null,
             error: req.query.error || null
@@ -663,7 +698,8 @@ router.get('/so-do-ghe', async (req, res) => {
 
 router.post('/so-do-ghe', async (req, res) => {
     try {
-        const { rows, cols, priceStandard, priceVIP, priceCouple, seatMatrix } = req.body;
+        const { cinema, rows, cols, priceStandard, priceVIP, priceCouple, seatMatrix } = req.body;
+        const selectedCinema = cinema || 'CGV Kim Cúc Plaza';
         const rNum = Math.max(1, Math.min(26, Number(rows) || 6));
         const cNum = Math.max(1, Math.min(30, Number(cols) || 10));
         const pStd = Math.max(0, Number(priceStandard) || 75000);
@@ -677,32 +713,28 @@ router.post('/so-do-ghe', async (req, res) => {
             parsedMatrix = seatMatrix;
         }
 
-        let cfg = await SeatConfig.findOne();
-        if (!cfg) {
-            cfg = new SeatConfig({
-                rows: rNum,
-                cols: cNum,
-                priceStandard: pStd,
-                priceVIP: pVIP,
-                priceCouple: pCouple,
-                seatMatrix: parsedMatrix
-            });
-        } else {
-            cfg.rows = rNum;
-            cfg.cols = cNum;
-            cfg.priceStandard = pStd;
-            cfg.priceVIP = pVIP;
-            cfg.priceCouple = pCouple;
-            if (Object.keys(parsedMatrix).length > 0) {
-                cfg.seatMatrix = parsedMatrix;
-            }
+        const updateFields = {
+            cinema: selectedCinema,
+            rows: rNum,
+            cols: cNum,
+            priceStandard: pStd,
+            priceVIP: pVIP,
+            priceCouple: pCouple
+        };
+        if (Object.keys(parsedMatrix).length > 0) {
+            updateFields.seatMatrix = parsedMatrix;
         }
-        await cfg.save();
+
+        const cfg = await SeatConfig.findOneAndUpdate(
+            { cinema: selectedCinema },
+            { $set: updateFields },
+            { upsert: true, new: true }
+        );
 
         if (req.xhr || (req.headers.accept && req.headers.accept.includes('json'))) {
-            return res.json({ success: true, message: 'Đã lưu cấu hình sơ đồ ghế và giá vé thành công!', cfg });
+            return res.json({ success: true, message: `Đã lưu sơ đồ ghế & giá vé cho ${selectedCinema}!`, cfg });
         }
-        res.redirect('/admin/so-do-ghe?success=' + encodeURIComponent('Đã lưu cấu hình số hàng ghế và giá vé thành công!'));
+        res.redirect(`/admin/so-do-ghe?cinema=${encodeURIComponent(selectedCinema)}&success=${encodeURIComponent(`Đã lưu cấu hình ghế cho ${selectedCinema}!`)}`);
     } catch (err) {
         console.error('Lỗi lưu sơ đồ ghế:', err);
         if (req.xhr || (req.headers.accept && req.headers.accept.includes('json'))) {

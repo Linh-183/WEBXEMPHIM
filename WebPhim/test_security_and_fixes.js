@@ -5,7 +5,8 @@ const {
     isPastShowtime,
     calculateSeatsPrice,
     calculateCombosTotal,
-    computeVoucherDiscount
+    computeVoucherDiscount,
+    validatePasswordStrength
 } = require('./tien-ich/dat-ve');
 
 // 1. Test isPastShowtime
@@ -65,5 +66,10 @@ assert(trangChuCode.includes('openMovieDetailModal'), 'trangchu.ejs must wire po
 
 const trangPhimCode = fs.readFileSync(path.join(__dirname, 'views', 'trangdanhsachphim.ejs'), 'utf8');
 assert(trangPhimCode.includes('Chi Tiết Phim'), 'trangdanhsachphim.ejs must show Chi Tiết Phim button');
+
+assert.strictEqual(validatePasswordStrength('123456').valid, false);
+assert.strictEqual(validatePasswordStrength('12345678').valid, false);
+assert.strictEqual(validatePasswordStrength('abcdefg1').valid, false);
+assert.strictEqual(validatePasswordStrength('CineGo2026').valid, true);
 
 console.log('ALL SECURITY & LOGIC TESTS PASSED!');

@@ -10,11 +10,11 @@
     </div>
 
     <div class="flex items-center gap-2 font-['JetBrains_Mono']">
-      <button type="button" onclick="if (window.cinegoToast) window.cinegoToast.info('Đang trích xuất file Excel (XLSX) báo cáo doanh thu...'); else alert('Đang trích xuất file Excel (XLSX)...')" class="btn-editorial-secondary text-xs !py-2.5 !px-4 flex items-center gap-1.5">
-        <span class="material-symbols-outlined text-base">table_view</span> Xuất Excel
+      <button type="button" onclick="exportRevenueCsv()" class="btn-editorial-secondary text-xs !py-2.5 !px-4 flex items-center gap-1.5">
+        Xuất Excel (CSV)
       </button>
       <button type="button" onclick="window.print()" class="btn-editorial-primary text-xs !py-2.5 !px-4 flex items-center gap-1.5">
-        <span class="material-symbols-outlined text-base">picture_as_pdf</span> Xuất PDF
+        In / Xuất PDF
       </button>
     </div>
   </div>
@@ -73,9 +73,7 @@
       </thead>
       <tbody class="divide-y divide-[#E5E0D5] font-['JetBrains_Mono']">
         <% 
-          const activeReports = (typeof cinemaReports !== 'undefined' && cinemaReports) 
-            ? cinemaReports.filter(c => c.showCount > 0 || c.ticketCount > 0 || c.totalRevenue > 0) 
-            : [];
+          const activeReports = (typeof cinemaReports !== 'undefined' && cinemaReports) ? cinemaReports : [];
         %>
         <% if (activeReports.length > 0) { %>
           <% activeReports.forEach(function(item) { %>
@@ -103,5 +101,21 @@
   </div>
 
 </main>
+
+<script>
+  function exportRevenueCsv() {
+    var rows = [['Cum Rap', 'So Suat Chieu', 'Ve Da Ban', 'Ty Le Lap Day (%)', 'Doanh Thu Ve (VND)', 'Doanh Thu F&B (VND)', 'Tong Doanh Thu (VND)']];
+    var data = <%- JSON.stringify((typeof cinemaReports !== 'undefined' && cinemaReports) ? cinemaReports : []).replace(/</g, '\\u003c') %>;
+    data.forEach(function(item) {
+      rows.push([item.name, item.showCount, item.ticketCount, item.occupancyRate, item.ticketRevenue || 0, item.fnbRevenue || 0, item.totalRevenue || 0]);
+    });
+    var csv = '\uFEFF' + rows.map(function(r) { return r.map(function(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bao-cao-doanh-thu-cinego.csv';
+    a.click();
+  }
+</script>
 
 <%- include('partials/admin-footer') %>

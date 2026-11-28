@@ -24,14 +24,20 @@
       <span class="text-[10px] font-['JetBrains_Mono'] text-[#10B981] font-bold">ALGORITHM V2.0</span>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs font-['Plus_Jakarta_Sans'] items-end">
+    <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 text-xs font-['Plus_Jakarta_Sans'] items-end">
       <div>
-        <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase mb-1.5 whitespace-nowrap truncate">Rạp & Phòng</label>
+        <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase mb-1.5 whitespace-nowrap truncate">Rạp &amp; Phòng</label>
         <select id="scRoom" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-          <option value="cgv-r1">CGV Kim Cúc - Phòng 1</option>
-          <option value="starlight-r1">Starlight Nguyễn Kim - Phòng 1</option>
-          <option value="dcine-r1">DCine Quy Nhơn - Phòng 1</option>
+          <option value="CGV Kim Cúc Plaza|Phòng 1">CGV Kim Cúc - Phòng 1</option>
+          <option value="CGV Kim Cúc Plaza|Phòng 2">CGV Kim Cúc - Phòng 2</option>
+          <option value="Starlight Nguyễn Kim|Phòng 1">Starlight - Phòng 1</option>
+          <option value="DCine Quy Nhơn|Phòng 1">DCine - Phòng 1</option>
         </select>
+      </div>
+
+      <div>
+        <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase mb-1.5 whitespace-nowrap truncate">Ngày chiếu</label>
+        <input type="date" id="scDate" value="<%= new Date().toISOString().split('T')[0] %>" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-['JetBrains_Mono'] font-bold focus:outline-none focus:border-[#121316]" />
       </div>
 
       <div>
@@ -87,9 +93,15 @@
               <td class="py-3.5 px-4 font-['JetBrains_Mono'] text-[#7A7E8B]"><%= sc.date || 'Theo lịch' %></td>
               <td class="py-3.5 px-4 font-['JetBrains_Mono'] font-bold text-[#121316]"><%= sc.times %></td>
               <td class="py-3.5 px-4">
-                <span class="px-2 py-0.5 bg-[#E8F8F0] text-[#10B981] font-['JetBrains_Mono'] text-[10px] font-bold uppercase inline-flex items-center gap-1">
-                  ✓ KHÔNG XUNG ĐỘT
-                </span>
+                <% if (sc.hasConflict) { %>
+                  <span class="px-2 py-0.5 bg-red-50 text-[#BA2D27] border border-red-200 font-['JetBrains_Mono'] text-[10px] font-bold uppercase inline-flex items-center gap-1">
+                    ⚠ XUNG ĐỘT: <%= sc.conflictWith %>
+                  </span>
+                <% } else { %>
+                  <span class="px-2 py-0.5 bg-[#E8F8F0] text-[#10B981] font-['JetBrains_Mono'] text-[10px] font-bold uppercase inline-flex items-center gap-1">
+                    ✓ HỢP LỆ
+                  </span>
+                <% } %>
               </td>
             </tr>
           <% }); %>
@@ -107,24 +119,60 @@
 </main>
 
 <script>
+  const EXISTING_SHOWTIMES = <%- JSON.stringify((typeof showtimesList !== 'undefined' && showtimesList) ? showtimesList : []).replace(/</g, '\\u003c') %>;
+
+  function toMinutes(t) {
+    const [h, m] = String(t || '0:0').split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+  }
+
+  function formatMins(mins) {
+    const h = Math.floor((mins / 60) % 24);
+    const m = mins % 60;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
   function testConflictCheck() {
+    const [cinema, room] = (document.getElementById('scRoom').value || 'CGV Kim Cúc Plaza|Phòng 1').split('|');
+    const dateVal = document.getElementById('scDate').value;
     const dur = parseInt(document.getElementById('scDuration').value || '120', 10);
     const start = document.getElementById('scStartTime').value || '19:30';
-    const [h, m] = start.split(':').map(Number);
-    const totalMinutes = h * 60 + m + dur + 15; // +15 min cleaning
-    const endH = Math.floor((totalMinutes / 60) % 24);
-    const endM = totalMinutes % 60;
-    const endTimeStr = `${endH.toString().padStart(2, '0')}:${endM.toString().padStart(2, '0')}`;
+    const sNew = toMinutes(start);
+    const eNew = sNew + dur + 15;
+    const endTimeStr = formatMins(eNew);
+
+    const conflicts = [];
+    EXISTING_SHOWTIMES.forEach(function(sc) {
+      if (sc.cinema !== cinema || (sc.room || 'Phòng 1') !== room || sc.date !== dateVal) return;
+      const times = Array.isArray(sc.timesArr) ? sc.timesArr : String(sc.times || '').split(',').map(s => s.trim()).filter(Boolean);
+      times.forEach(function(t) {
+        const sOld = toMinutes(t);
+        const eOld = sOld + (Number(sc.duration) || 120) + 15;
+        if (sNew < eOld && sOld < eNew) {
+          conflicts.push(sc.movieTitle + ' (' + t + ' – ' + formatMins(eOld) + ')');
+        }
+      });
+    });
 
     const res = document.getElementById('conflictResultNotice');
     res.classList.remove('hidden');
-    res.innerHTML = `
-      <div class="space-y-1">
-        <p class="text-[#10B981] font-bold">✓ KHÔNG XUNG ĐỘT LỊCH CHIẾU!</p>
-        <p class="text-[#121316]">Suất chiếu bắt đầu lúc <strong>${start}</strong>, phim dài <strong>${dur} phút</strong>. Cộng thêm 15 phút dọn phòng chiếu, phòng sẽ sẵn sàng cho suất tiếp theo lúc <strong>${endTimeStr}</strong>.</p>
-      </div>
-    `;
-    if (window.cinegoToast) window.cinegoToast.success('Lịch chiếu hợp lệ: Phòng trống từ ' + endTimeStr);
+    if (conflicts.length > 0) {
+      res.innerHTML = `
+        <div class="space-y-1">
+          <p class="text-[#BA2D27] font-bold">⚠ PHÁT HIỆN XUNG ĐỘT LỊCH CHIẾU TẠI ${cinema} (${room})!</p>
+          <p class="text-[#121316]">Khung giờ <strong>${start} – ${endTimeStr}</strong> bị trùng với: <strong>${conflicts.join(', ')}</strong>.</p>
+        </div>
+      `;
+      if (window.cinegoToast) window.cinegoToast.error('Trùng lịch chiếu với: ' + conflicts[0]);
+    } else {
+      res.innerHTML = `
+        <div class="space-y-1">
+          <p class="text-[#10B981] font-bold">✓ KHÔNG XUNG ĐỘT LỊCH CHIẾU!</p>
+          <p class="text-[#121316]">Suất chiếu tại <strong>${cinema} (${room})</strong> ngày <strong>${dateVal}</strong> lúc <strong>${start}</strong> (kết thúc + 15p dọn phòng lúc <strong>${endTimeStr}</strong>) hoàn toàn hợp lệ.</p>
+        </div>
+      `;
+      if (window.cinegoToast) window.cinegoToast.success('Lịch chiếu hợp lệ: Phòng trống từ ' + endTimeStr);
+    }
   }
 </script>
 

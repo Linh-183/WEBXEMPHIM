@@ -14,7 +14,7 @@ const FlashSale = require('../models/FlashSale');
 const SeatConfig = require('../models/SeatConfig');
 const Review = require('../models/Review');
 const { checkLogin } = require('../trung-gian/xac-thuc');
-const { isPastShowtime, calculateSeatsPrice, calculateCombosTotal, computeVoucherDiscount } = require('../tien-ich/dat-ve');
+const { isPastShowtime, calculateSeatsPrice, calculateCombosTotal, computeVoucherDiscount, validatePasswordStrength } = require('../tien-ich/dat-ve');
 
 // Hàm kiểm tra ObjectId MongoDB hợp lệ chống lỗi 500 CastError
 function isValidObjectId(id) {
@@ -221,7 +221,8 @@ router.get('/dat-ve/:id', checkLogin, async (req, res, next) => {
 
         const phim = await Movie.findById(req.params.id);
         if (!phim) return res.status(404).render('404', { title: '404 — Không Tìm Thấy Suất Chiếu' });
-        const seatConfig = await SeatConfig.findOne().lean();
+        const targetCinema = req.query.cinema || 'CGV Kim Cúc Plaza';
+        const seatConfig = (await SeatConfig.findOne({ cinema: targetCinema }).lean()) || (await SeatConfig.findOne().lean());
         const combos = await FoodCombo.find({ isActive: true }).sort({ category: 1, price: 1 }).lean();
         
         // Lấy danh sách voucher trong ví người dùng và voucher công khai khả dụng cho đặt vé (Lọc sạch các voucher đã từng dùng)
@@ -405,7 +406,7 @@ router.post('/thanh-toan', checkLogin, async (req, res) => {
             vouchers = vouchers.filter(v => v && v.code && !usedVoucherCodes.includes(v.code.trim().toUpperCase()));
         }
         const availableCombos = await FoodCombo.find({ isActive: true }).sort({ category: 1, price: 1 }).lean();
-        const seatConfig = await SeatConfig.findOne().lean();
+        const seatConfig = (await SeatConfig.findOne({ cinema: selectedCinema }).lean()) || (await SeatConfig.findOne().lean());
         const safeDiscount = Number(discountAmount) || 0;
         const safeTotal = Number(total) || 0;
         const calcFinal = Number(finalAmount) > 0 ? Number(finalAmount) : Math.max(0, safeTotal - safeDiscount);
@@ -507,7 +508,7 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
 
         // 2. Tính toán lại toàn bộ giá vé & combo ở Backend từ DB (Chống sửa giá POST request)
         const [seatCfg, activeCombos] = await Promise.all([
-            SeatConfig.findOne().lean(),
+            SeatConfig.findOne({ cinema: selectedCinema }).lean().then(c => c || SeatConfig.findOne().lean()),
             FoodCombo.find({ isActive: true }).lean()
         ]);
         const calculatedSeatPrice = calculateSeatsPrice(seatList, seatCfg);
@@ -1615,8 +1616,9 @@ router.post('/tai-khoan/doi-mat-khau', checkLogin, async (req, res, next) => {
             return renderError('Mật khẩu mới và xác nhận không khớp!');
         }
 
-        if (newPassword.length < 6) {
-            return renderError('Mật khẩu mới phải có tối thiểu 6 ký tự!');
+        const pwCheck = validatePasswordStrength(newPassword);
+        if (!pwCheck.valid) {
+            return renderError(pwCheck.message);
         }
 
         const salt = await bcrypt.genSalt(10);
@@ -1673,8 +1675,9 @@ router.post('/dang-ky', async (req, res) => {
         if (!soDienThoai || !/^[0-9]{10}$/.test(soDienThoai.trim())) {
             return res.render('trangdangky', { error: 'Số điện thoại phải gồm đúng 10 chữ số.', formData, returnTo: safeReturnTo });
         }
-        if (!matKhau || matKhau.length < 6) {
-            return res.render('trangdangky', { error: 'Mật khẩu phải có độ dài tối thiểu 6 ký tự.', formData, returnTo: safeReturnTo });
+        const pwCheck = validatePasswordStrength(matKhau);
+        if (!pwCheck.valid) {
+            return res.render('trangdangky', { error: pwCheck.message, formData, returnTo: safeReturnTo });
         }
 
         const existing = await User.findOne({ email: email.toLowerCase().trim() });
@@ -1817,10 +1820,11 @@ router.post('/dat-lai-mat-khau/:token', async (req, res) => {
             });
         }
 
-        if (!newPassword || newPassword.length < 6) {
+        const pwCheck = validatePasswordStrength(newPassword);
+        if (!pwCheck.valid) {
             return res.render('trangdatlaimk', {
                 token: req.params.token,
-                error: 'Mật khẩu mới phải có tối thiểu 6 ký tự!',
+                error: pwCheck.message,
                 title: 'Thiết Lập Mật Khẩu Mới — CineGo'
             });
         }

@@ -31,7 +31,9 @@
           <th class="py-3.5 px-4">Thành Viên</th>
           <th class="py-3.5 px-4">Liên Hệ</th>
           <th class="py-3.5 px-4">Phân Quyền</th>
+          <th class="py-3.5 px-4">Hạng Hội Viên</th>
           <th class="py-3.5 px-4">Điểm Thưởng</th>
+          <th class="py-3.5 px-4">Ngày Tham Gia</th>
           <th class="py-3.5 px-4 text-right">Thao Tác</th>
         </tr>
       </thead>
@@ -68,8 +70,15 @@
                   </span>
                 <% } %>
               </td>
+              <td class="py-3.5 px-4 font-['JetBrains_Mono'] text-xs text-[#474A54]">
+                <% const tierMap = { Dong: 'Đồng', Bac: 'Bạc', Vang: 'Vàng', KimCuong: 'Kim Cương' }; %>
+                <%= tierMap[u.hangHoiVien] || 'Đồng' %>
+              </td>
               <td class="py-3.5 px-4 font-['JetBrains_Mono'] font-bold text-[#BA2D27]">
                 <%= u.diemTichLuy || 0 %> điểm
+              </td>
+              <td class="py-3.5 px-4 font-['JetBrains_Mono'] text-[11px] text-[#7A7E8B]">
+                <%= u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : '---' %>
               </td>
               <td class="py-3.5 px-4 text-right">
                 <% if (u.vaiTro !== 'admin') { %>

@@ -79,10 +79,10 @@
                 }
               %>
               <td class="py-3.5 px-4 font-['JetBrains_Mono'] font-bold text-[#121316]">
-                <%= grossVal.toLocaleString('vi-VN') %> đ
+                <span class="text-[#BA2D27]"><%= Number(t.totalPrice || 0).toLocaleString('vi-VN') %> đ</span>
                 <% if (grossVal > (t.totalPrice || 0) || (t.discountAmount && t.discountAmount > 0)) { %>
                   <span class="block text-[10px] text-[#10B981] font-normal">
-                    Voucher: -<%= (grossVal - (t.totalPrice || 0)).toLocaleString('vi-VN') %>đ (Thu: <%= (t.totalPrice || 0).toLocaleString('vi-VN') %>đ)
+                    Gốc: <%= grossVal.toLocaleString('vi-VN') %>đ • Giảm: -<%= (grossVal - (t.totalPrice || 0)).toLocaleString('vi-VN') %>đ
                   </span>
                 <% } %>
               </td>

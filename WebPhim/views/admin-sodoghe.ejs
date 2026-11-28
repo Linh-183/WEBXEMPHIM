@@ -31,6 +31,20 @@
     </div>
   <% } %>
 
+  <div class="bg-white border border-[#E5E0D5] p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+    <div class="flex flex-wrap items-center gap-2 text-xs font-['JetBrains_Mono']">
+      <span class="text-[#7A7E8B] font-bold uppercase mr-2">Cụm Rạp Đang Cấu Hình:</span>
+      <% const curCinema = (typeof selectedCinema !== 'undefined' && selectedCinema) ? selectedCinema : 'CGV Kim Cúc Plaza'; %>
+      <% ['CGV Kim Cúc Plaza', 'Starlight Nguyễn Kim', 'DCine Quy Nhơn'].forEach(function(cName) { %>
+        <a href="/admin/so-do-ghe?cinema=<%= encodeURIComponent(cName) %>"
+           class="px-3.5 py-2 border transition-all <%= curCinema === cName ? 'bg-[#121316] text-white border-[#121316] font-bold' : 'bg-[#FAF8F5] text-[#474A54] border-[#E5E0D5] hover:border-[#121316]' %>">
+          <%= cName %>
+        </a>
+      <% }); %>
+    </div>
+    <span class="text-[11px] font-['JetBrains_Mono'] text-[#10B981] font-semibold">Mỗi cụm rạp lưu sơ đồ &amp; giá ghế riêng</span>
+  </div>
+
   <div class="bg-white border border-[#E5E0D5] p-6 sm:p-8 space-y-6 shadow-sm">
     
     <!-- Controls Bar -->
@@ -291,6 +305,7 @@
     const priceCouple = Number(document.getElementById('cfgPriceCouple')?.value) || 170000;
 
     const payload = {
+      cinema: '<%= (typeof selectedCinema !== "undefined" && selectedCinema) ? selectedCinema : "CGV Kim Cúc Plaza" %>',
       rows,
       cols,
       priceStandard,

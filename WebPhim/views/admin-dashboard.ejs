@@ -294,7 +294,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          layout: { padding: { left: 8, right: 8 } },
+          layout: { padding: { left: 8, right: 16 } },
           interaction: {
             mode: 'index',
             intersect: false,
@@ -328,7 +328,8 @@
               ticks: {
                 font: { family: 'JetBrains Mono', size: 10 },
                 color: '#A6853B',
-                callback: function(val) { return val + ' vé'; }
+                stepSize: 1,
+                callback: function(val) { return Number.isInteger(val) ? (val + ' vé') : ''; }
               }
             }
           }
