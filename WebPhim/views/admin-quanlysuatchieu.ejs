@@ -19,30 +19,45 @@
   <div class="bg-white border border-[#E5E0D5] p-6 space-y-4 shadow-sm">
     <div class="flex items-center justify-between border-b border-[#E5E0D5] pb-3">
       <h2 class="font-bold text-xs text-[#121316] uppercase tracking-wider">
-        Công Cụ Kiểm Tra Xung Đột Suất Chiếu Tự Động (+15 Phút Dọn Phòng)
+        Lọc Lịch Chiếu &amp; Kiểm Tra Xung Đột (+15 Phút Dọn Phòng)
       </h2>
-      <span class="text-[10px] font-['JetBrains_Mono'] text-[#10B981] font-bold">ALGORITHM V2.0</span>
+      <button type="button" onclick="resetShowtimeFilters()" class="text-[11px] font-['JetBrains_Mono'] font-bold text-[#BA2D27] hover:underline">
+        Hiện Tất Cả
+      </button>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 text-xs font-['Plus_Jakarta_Sans'] items-end">
       <div>
+        <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase mb-1.5 whitespace-nowrap truncate">Tên phim</label>
+        <select id="scMovie" onchange="filterShowtimesTable()" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
+          <option value="" data-duration="120">-- Tất cả phim --</option>
+          <% if (typeof movies !== 'undefined' && Array.isArray(movies)) { %>
+            <% movies.forEach(function(m) { %>
+              <option value="<%= m.title %>" data-duration="<%= m.duration || 120 %>"><%= m.title %> (<%= m.duration || 120 %>p)</option>
+            <% }); %>
+          <% } %>
+        </select>
+      </div>
+
+      <div>
         <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase mb-1.5 whitespace-nowrap truncate">Rạp &amp; Phòng</label>
-        <select id="scRoom" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
+        <select id="scRoom" onchange="filterShowtimesTable()" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
+          <option value="">-- Tất cả rạp &amp; phòng --</option>
           <option value="CGV Kim Cúc Plaza|Phòng 1">CGV Kim Cúc - Phòng 1</option>
           <option value="CGV Kim Cúc Plaza|Phòng 2">CGV Kim Cúc - Phòng 2</option>
+          <option value="CGV Kim Cúc Plaza|Phòng 3">CGV Kim Cúc - Phòng 3</option>
           <option value="Starlight Nguyễn Kim|Phòng 1">Starlight - Phòng 1</option>
+          <option value="Starlight Nguyễn Kim|Phòng 2">Starlight - Phòng 2</option>
+          <option value="Starlight Nguyễn Kim|Phòng 3">Starlight - Phòng 3</option>
           <option value="DCine Quy Nhơn|Phòng 1">DCine - Phòng 1</option>
+          <option value="DCine Quy Nhơn|Phòng 2">DCine - Phòng 2</option>
+          <option value="DCine Quy Nhơn|Phòng 3">DCine - Phòng 3</option>
         </select>
       </div>
 
       <div>
         <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase mb-1.5 whitespace-nowrap truncate">Ngày chiếu</label>
-        <input type="date" id="scDate" value="<%= new Date().toISOString().split('T')[0] %>" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-['JetBrains_Mono'] font-bold focus:outline-none focus:border-[#121316]" />
-      </div>
-
-      <div>
-        <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#7A7E8B] uppercase mb-1.5 whitespace-nowrap truncate">Thời lượng phim</label>
-        <input type="number" id="scDuration" value="120" placeholder="120 phút" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-['JetBrains_Mono'] font-bold focus:outline-none focus:border-[#121316]" />
+        <input type="date" id="scDate" value="" onchange="filterShowtimesTable()" class="w-full h-10 bg-[#FAF8F5] border border-[#E5E0D5] px-3 text-xs text-[#121316] font-['JetBrains_Mono'] font-bold focus:outline-none focus:border-[#121316]" />
       </div>
 
       <div>
@@ -53,7 +68,7 @@
       <div>
         <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-transparent select-none mb-1.5 hidden sm:block">Thao tác</label>
         <button type="button" onclick="testConflictCheck()" class="w-full h-10 btn-editorial-primary text-xs font-bold flex items-center justify-center">
-          Tính Giờ Kết Thúc & Check
+          Kiểm Tra Xung Đột
         </button>
       </div>
     </div>
@@ -86,7 +101,11 @@
       <tbody class="divide-y divide-[#E5E0D5]">
         <% if (typeof showtimesList !== 'undefined' && showtimesList && showtimesList.length > 0) { %>
           <% showtimesList.forEach(function(sc) { %>
-            <tr class="hover:bg-[#FAF8F5]">
+            <tr class="showtime-list-row hover:bg-[#FAF8F5]"
+                data-movie="<%= sc.movieTitle %>"
+                data-cinema="<%= sc.cinema %>"
+                data-room="<%= sc.room || 'Phòng 1' %>"
+                data-date="<%= sc.date || '' %>">
               <td class="py-3.5 px-4 font-bold text-[#121316]"><%= sc.movieTitle %></td>
               <td class="py-3.5 px-4 text-[#474A54]"><%= sc.cinema %></td>
               <td class="py-3.5 px-4 font-['JetBrains_Mono']"><%= sc.room %></td>
@@ -132,10 +151,39 @@
     return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
   }
 
-  function testConflictCheck() {
-    const [cinema, room] = (document.getElementById('scRoom').value || 'CGV Kim Cúc Plaza|Phòng 1').split('|');
+  function filterShowtimesTable() {
+    const movieVal = document.getElementById('scMovie').value;
+    const roomVal = document.getElementById('scRoom').value;
     const dateVal = document.getElementById('scDate').value;
-    const dur = parseInt(document.getElementById('scDuration').value || '120', 10);
+    const [selCinema, selRoom] = roomVal ? roomVal.split('|') : ['', ''];
+
+    document.querySelectorAll('.showtime-list-row').forEach(function(row) {
+      const okMovie = !movieVal || row.getAttribute('data-movie') === movieVal;
+      const okCinema = !selCinema || (row.getAttribute('data-cinema') === selCinema && row.getAttribute('data-room') === selRoom);
+      const okDate = !dateVal || row.getAttribute('data-date') === dateVal;
+      row.style.display = (okMovie && okCinema && okDate) ? '' : 'none';
+    });
+  }
+
+  function resetShowtimeFilters() {
+    document.getElementById('scMovie').value = '';
+    document.getElementById('scRoom').value = '';
+    document.getElementById('scDate').value = '';
+    document.getElementById('conflictResultNotice').classList.add('hidden');
+    filterShowtimesTable();
+  }
+
+  function testConflictCheck() {
+    const roomVal = document.getElementById('scRoom').value;
+    if (!roomVal) {
+      alert('Vui lòng chọn Rạp & Phòng cụ thể để kiểm tra xung đột!');
+      return;
+    }
+    const [cinema, room] = roomVal.split('|');
+    const dateVal = document.getElementById('scDate').value || new Date().toISOString().split('T')[0];
+    const movieSel = document.getElementById('scMovie');
+    const opt = movieSel.options[movieSel.selectedIndex];
+    const dur = parseInt((opt && opt.getAttribute('data-duration')) || '120', 10);
     const start = document.getElementById('scStartTime').value || '19:30';
     const sNew = toMinutes(start);
     const eNew = sNew + dur + 15;
