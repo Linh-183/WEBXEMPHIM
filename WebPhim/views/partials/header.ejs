@@ -123,6 +123,42 @@
        Đảm bảo thanh Flash Sale và Header xếp chồng đúng thứ tự, không bao giờ che khuất nhau
        ========================================================================= -->
   <div class="sticky top-0 w-full z-40">
+    <%
+      const hFlash = (typeof activeFlashSale !== 'undefined' && activeFlashSale) ? activeFlashSale : ((typeof upcomingFlashSale !== 'undefined' && upcomingFlashSale) ? upcomingFlashSale : null);
+      const hFlashActive = (typeof activeFlashSale !== 'undefined' && Boolean(activeFlashSale));
+    %>
+    <% if (hFlash) {
+         const fStart = new Date(hFlash.startTime).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh'});
+         const fEnd = new Date(hFlash.endTime).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh'});
+         const fRem = Math.max(0, (hFlash.totalQuantity || 50) - (hFlash.claimedQuantity || 0));
+    %>
+      <div id="cinegoHeaderFlashBar" class="w-full bg-[#121316] text-white border-b border-[#BA2D27]/60 py-1.5 px-4 sm:px-6 lg:px-8 text-[11px] font-['JetBrains_Mono']">
+        <div class="max-w-[1520px] mx-auto flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 font-bold uppercase shrink-0 <%= hFlashActive ? 'bg-[#BA2D27] text-white' : 'bg-[#A6853B] text-[#121316]' %>">
+              <%= hFlashActive ? 'FLASH SALE' : 'SẮP MỞ BÁN' %>
+            </span>
+            <span class="font-semibold text-[#FAF8F5] truncate"><%= hFlash.title %></span>
+            <span class="text-amber-300 shrink-0">(<%= fStart %> – <%= fEnd %>)</span>
+            <% if (hFlashActive) { %>
+              <span class="hidden sm:inline px-2 py-0.5 bg-white/10 text-white/90 shrink-0">Còn <%= fRem %>/<%= hFlash.totalQuantity || 50 %> vé</span>
+            <% } %>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="/flash-sale" class="px-3 py-0.5 bg-[#BA2D27] hover:bg-[#8E1F1A] text-white font-bold uppercase transition-colors">
+              <%= hFlashActive ? 'Săn Ngay' : 'Chi Tiết' %>
+            </a>
+            <button type="button" onclick="document.getElementById('cinegoHeaderFlashBar').style.display='none'; sessionStorage.setItem('hide_flash_bar','1');" class="text-white/60 hover:text-white px-1 leading-none cursor-pointer" title="Ẩn">✕</button>
+          </div>
+        </div>
+      </div>
+      <script>
+        if (sessionStorage.getItem('hide_flash_bar') === '1') {
+          var fb = document.getElementById('cinegoHeaderFlashBar');
+          if (fb) fb.style.display = 'none';
+        }
+      </script>
+    <% } %>
 
     <!-- =========================================================================
          2. EDITORIAL MASTHEAD NAVIGATION (COMPACT & BALANCED)
@@ -131,12 +167,9 @@
       <div class="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-3 lg:gap-4">
         
         <!-- LOGO / MASTHEAD -->
-        <a href="/" class="flex flex-col group shrink-0" aria-label="CineGo Trang Chủ">
-          <span class="font-extrabold text-2xl sm:text-[26px] tracking-[0.1em] text-[#111827] group-hover:text-[#BA2D27] transition-colors leading-none">
+        <a href="/" class="flex items-center group shrink-0" aria-label="CineGo Trang Chủ">
+          <span class="font-extrabold text-2xl sm:text-[26px] tracking-[0.12em] text-[#111827] group-hover:text-[#BA2D27] transition-colors leading-none">
             CINEGO
-          </span>
-          <span class="text-[9.5px] font-semibold tracking-[0.2em] text-[#4B5563] uppercase mt-0.5">
-            Cinema & Archive
           </span>
         </a>
 
@@ -409,9 +442,51 @@
 
   <!-- Global scripts for Header UI -->
   <script>
+    function renderSearchMovieRows(resultsBox, list) {
+      resultsBox.innerHTML = '';
+      list.forEach(item => {
+        const row = document.createElement('a');
+        row.href = '/chi-tiet-phim/' + item._id;
+        row.className = 'flex items-center gap-3 py-2.5 px-2 hover:bg-white border border-transparent hover:border-[#E5E0D5] transition-all rounded-xs';
+        row.innerHTML = `
+          <img src="${item.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=100&q=80'}" 
+               class="w-10 h-14 object-cover border border-[#E5E0D5] shrink-0" 
+               alt="${item.title}" 
+               loading="lazy" 
+               decoding="async" 
+               width="40" 
+               height="56" />
+          <div class="flex-1 min-w-0 text-left">
+            <div class="font-bold text-xs text-[#121316] font-['Plus_Jakarta_Sans'] truncate">${item.title}</div>
+            <div class="text-[10px] font-['JetBrains_Mono'] text-[#7A7E8B] mt-0.5 truncate">${item.genre || 'Điện ảnh'}</div>
+            <div class="text-[10px] font-['JetBrains_Mono'] font-semibold mt-0.5 ${item.status === 'DangChieu' ? 'text-[#10B981]' : 'text-[#BA2D27]'}">${item.status === 'DangChieu' ? 'Đang Chiếu' : (item.status === 'NgungChieu' ? 'Ngừng Chiếu' : 'Sắp Chiếu')} • ${item.ageRating || 'P'}</div>
+          </div>
+        `;
+        resultsBox.appendChild(row);
+      });
+    }
+
+    async function loadSearchSuggestions() {
+      const resultsBox = document.getElementById('headerSearchResults');
+      const countEl = document.getElementById('headerSearchCount');
+      const input = document.getElementById('headerSearchInput');
+      if (!resultsBox || (input && input.value.trim().length > 0)) return;
+      try {
+        const res = await fetch('/api/tim-kiem?goiY=1');
+        const list = await res.json();
+        if (countEl) countEl.innerText = list.length ? 'GỢI Ý PHIM' : '';
+        if (list.length > 0) {
+          renderSearchMovieRows(resultsBox, list);
+        } else {
+          resultsBox.innerHTML = '<div class="py-4 text-center text-xs font-[\'JetBrains_Mono\'] text-[#7A7E8B]">Nhập tên phim, đạo diễn hoặc thể loại...</div>';
+        }
+      } catch (_) {}
+    }
+
     function openHeaderSearchDropdown() {
       const dropdown = document.getElementById('headerSearchDropdown');
       if (dropdown) dropdown.classList.remove('hidden');
+      loadSearchSuggestions();
     }
 
     function closeHeaderSearchDropdown() {
@@ -488,32 +563,11 @@
           });
           const list = await res.json();
           if (resultsBox) {
-            resultsBox.innerHTML = '';
             if (countEl) countEl.innerText = `(${list.length})`;
             if (list.length === 0) {
               resultsBox.innerHTML = '<div class="py-6 text-center text-xs font-[\'JetBrains_Mono\'] text-[#7A7E8B]">Không tìm thấy phim phù hợp với từ khóa này.</div>';
             } else {
-              list.forEach(item => {
-                const row = document.createElement('a');
-                row.href = '/chi-tiet-phim/' + item._id;
-                row.className = 'flex items-center gap-3 py-2.5 px-2 hover:bg-white border border-transparent hover:border-[#E5E0D5] transition-all rounded-xs';
-                row.innerHTML = `
-                  <img src="${item.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=100&q=80'}" 
-                       class="w-10 h-14 object-cover border border-[#E5E0D5] shrink-0" 
-                       alt="${item.title}" 
-                       loading="lazy" 
-                       decoding="async" 
-                       width="40" 
-                       height="56" />
-                  <div class="flex-1 min-w-0 text-left">
-                    <div class="font-bold text-xs text-[#121316] font-['Plus_Jakarta_Sans'] truncate">${item.title}</div>
-                    <div class="text-[10px] font-['JetBrains_Mono'] text-[#7A7E8B] mt-0.5 truncate">${item.genre || 'Điện ảnh'}</div>
-                    <div class="text-[10px] font-['JetBrains_Mono'] text-[#BA2D27] font-semibold mt-0.5">${item.status === 'DangChieu' ? 'Đang Chiếu' : 'Sắp Chiếu'} • ${item.ageRating || 'P'}</div>
-                  </div>
-                  <span class="material-symbols-outlined text-sm text-[#A6AAB6] shrink-0">chevron_right</span>
-                `;
-                resultsBox.appendChild(row);
-              });
+              renderSearchMovieRows(resultsBox, list);
             }
           }
         } catch(err) {

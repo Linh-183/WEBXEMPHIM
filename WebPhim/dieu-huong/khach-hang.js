@@ -103,10 +103,25 @@ function escapeRegex(text) {
 
 router.get('/api/tim-kiem', async (req, res) => {
     try {
-        const tuKhoa = req.query.tuKhoa;
-        if (!tuKhoa || tuKhoa.trim() === "") return res.json([]); 
-        const safeQuery = escapeRegex(tuKhoa.trim());
-        res.json(await Movie.find({ title: { $regex: safeQuery, $options: 'i' } }).limit(5).select('title posterUrl ageRating _id'));
+        const tuKhoa = (req.query.tuKhoa || '').trim();
+        if (!tuKhoa) {
+            if (req.query.goiY === '1') {
+                const suggested = await Movie.find({ status: 'DangChieu' })
+                    .sort({ createdAt: -1 })
+                    .limit(4)
+                    .select('title posterUrl ageRating status genre _id');
+                return res.json(suggested);
+            }
+            return res.json([]);
+        }
+        const safeQuery = escapeRegex(tuKhoa);
+        res.json(await Movie.find({
+            $or: [
+                { title: { $regex: safeQuery, $options: 'i' } },
+                { genre: { $regex: safeQuery, $options: 'i' } },
+                { director: { $regex: safeQuery, $options: 'i' } }
+            ]
+        }).limit(6).select('title posterUrl ageRating status genre _id'));
     } catch (error) { res.status(500).json({ error: "Lỗi hệ thống" }); }
 });
 

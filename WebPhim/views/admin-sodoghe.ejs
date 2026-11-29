@@ -196,12 +196,10 @@
       rowDiv.appendChild(leftLabel);
 
       // Seats in row
+      const rowTypes = [];
       for (let c = 1; c <= numCols; c++) {
         const seatCode = rowChar + c;
         let seatType = savedMatrix[seatCode];
-
-        // Default type if not explicitly set in matrix:
-        // HÀNG DƯỚI CÙNG LUÔN LUÔN LÀ GHẾ ĐÔI SWEETBOX COUPLE
         if (!seatType) {
           if (rIdx === numRows - 1) {
             seatType = 'couple';
@@ -211,6 +209,14 @@
             seatType = 'standard';
           }
         }
+        rowTypes.push(seatType);
+      }
+
+      for (let c = 1; c <= numCols; c++) {
+        const seatCode = rowChar + c;
+        const seatType = rowTypes[c - 1];
+        const isPairLeft = seatType === 'couple' && (c % 2 === 1) && rowTypes[c] === 'couple';
+        const isPairRight = seatType === 'couple' && (c % 2 === 0) && rowTypes[c - 2] === 'couple';
 
         const seatUnit = document.createElement('div');
         seatUnit.className = 'seat-unit select-none cursor-pointer transition-all';
@@ -219,7 +225,7 @@
         seatUnit.innerText = seatCode;
         seatUnit.onclick = function() { toggleSeatType(this); };
 
-        applySeatVisual(seatUnit, seatType);
+        applySeatVisual(seatUnit, seatType, isPairLeft, isPairRight);
         if (seatType !== 'empty') visibleSeatsCount++;
 
         rowDiv.appendChild(seatUnit);
@@ -239,11 +245,15 @@
     updatePriceLabels();
   }
 
-  function applySeatVisual(el, type) {
+  function applySeatVisual(el, type, isPairLeft, isPairRight) {
     el.className = 'seat-unit select-none cursor-pointer transition-all flex items-center justify-center font-[\'JetBrains_Mono\'] text-xs font-bold rounded-sm shadow-xs';
     el.style.visibility = 'visible';
     el.style.width = '36px';
     el.style.height = '32px';
+    el.style.marginRight = '';
+    el.style.borderRadius = '';
+    el.style.borderLeft = '';
+    el.style.borderRight = '';
 
     if (type === 'vip') {
       el.style.backgroundColor = '#1E232E';
@@ -251,11 +261,22 @@
       el.style.color = '#F59E0B';
       el.title = 'Ghế VIP (Click để đổi)';
     } else if (type === 'couple') {
-      el.style.width = '78px';
       el.style.backgroundColor = 'rgba(236, 72, 153, 0.25)';
       el.style.border = '2px solid #EC4899';
       el.style.color = '#FFFFFF';
       el.title = 'Ghế Đôi Sweetbox (Click để đổi)';
+      if (isPairLeft) {
+        el.style.width = '40px';
+        el.style.marginRight = '-8px';
+        el.style.borderTopRightRadius = '0';
+        el.style.borderBottomRightRadius = '0';
+        el.style.borderRight = '1px dashed rgba(236, 72, 153, 0.45)';
+      } else if (isPairRight) {
+        el.style.width = '40px';
+        el.style.borderTopLeftRadius = '0';
+        el.style.borderBottomLeftRadius = '0';
+        el.style.borderLeft = 'none';
+      }
     } else if (type === 'empty') {
       el.style.backgroundColor = 'transparent';
       el.style.border = '1px dashed rgba(255, 255, 255, 0.2)';

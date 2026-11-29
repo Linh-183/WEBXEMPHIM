@@ -1,52 +1,132 @@
 <%- include('partials/admin-header') %>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<main class="p-6 sm:p-10 space-y-8 max-w-7xl">
-  
-  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E5E0D5]">
+<%
+  const repToday = (typeof todayYmd !== 'undefined' && todayYmd) ? todayYmd : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const repFrom = (typeof fromDate !== 'undefined' && fromDate) ? fromDate : '';
+  const repTo = (typeof toDate !== 'undefined' && toDate) ? toDate : '';
+  const repFilter = (typeof currentFilter !== 'undefined' && currentFilter) ? currentFilter : 'all';
+  const revTotal = typeof totalRevenue !== 'undefined' ? totalRevenue : 0;
+  const revFnb = typeof totalFnb !== 'undefined' ? totalFnb : 0;
+  const revTicket = typeof totalTicketOnly !== 'undefined' ? totalTicketOnly : Math.max(0, revTotal - revFnb);
+  const fnbPct = revTotal > 0 ? Math.min(100, Math.round((revFnb / revTotal) * 100)) : 0;
+  const ticketPct = revTotal > 0 ? (100 - fnbPct) : 0;
+  const activeReports = (typeof cinemaReports !== 'undefined' && cinemaReports) ? cinemaReports : [];
+  const topMovieRevs = (typeof topMovieRevenues !== 'undefined' && Array.isArray(topMovieRevenues)) ? topMovieRevenues : [];
+%>
+
+<main class="p-6 sm:p-10 space-y-6 max-w-7xl">
+
+  <!-- Header & Actions -->
+  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#E5E0D5]">
     <div>
-      <span class="archival-index">PHÂN TÍCH TÀI CHÍNH & LẤP ĐẦY</span>
-      <h1 class="editorial-headline text-3xl font-bold mt-1">Báo Cáo Doanh Thu & Hiệu Suất Rạp</h1>
-      <p class="text-xs text-[#7A7E8B] mt-0.5 font-light">Tổng hợp doanh thu theo ngày, tuần, tháng, cụm rạp và combo F&B.</p>
+      <span class="archival-index">PHÂN TÍCH TÀI CHÍNH &amp; LẤP ĐẦY</span>
+      <h1 class="editorial-headline text-3xl font-bold mt-1">Báo Cáo Doanh Thu &amp; Hiệu Suất Rạp</h1>
+      <p class="text-xs text-[#7A7E8B] mt-0.5 font-light">Tổng hợp doanh thu vé, bắp nước F&amp;B và công suất rạp theo khoảng thời gian.</p>
     </div>
 
-    <div class="flex items-center gap-2 font-['JetBrains_Mono']">
-      <button type="button" onclick="exportRevenueCsv()" class="btn-editorial-secondary text-xs !py-2.5 !px-4 flex items-center gap-1.5">
+    <div class="flex flex-wrap items-center gap-2 font-['JetBrains_Mono']">
+      <button type="button" onclick="exportRevenueCsv()" class="btn-editorial-secondary text-xs !py-2.5 !px-4 cursor-pointer">
         Xuất Excel (CSV)
       </button>
-      <button type="button" onclick="window.print()" class="btn-editorial-primary text-xs !py-2.5 !px-4 flex items-center gap-1.5">
+      <button type="button" onclick="window.print()" class="btn-editorial-primary text-xs !py-2.5 !px-4 cursor-pointer">
         In / Xuất PDF
       </button>
     </div>
   </div>
 
-  <!-- 3 Summary Metrics (Thời gian thực) -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 font-['JetBrains_Mono']">
-    <div class="bg-white border border-[#E5E0D5] p-6 space-y-1">
-      <span class="text-[10px] uppercase font-bold text-[#7A7E8B] block">Doanh thu thời gian thực</span>
-      <strong class="text-3xl font-black text-[#10B981] font-mono block">
-        <%= (typeof totalRevenue !== 'undefined' ? totalRevenue : 0).toLocaleString('vi-VN') %> đ
-      </strong>
-      <span class="text-[11px] text-[#10B981] font-semibold flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-[#10B981] animate-pulse"></span> <%= typeof totalRevenue !== 'undefined' && totalRevenue > 0 ? 'Tổng hợp trực tiếp từ đơn vé thật' : 'Chưa phát sinh doanh thu' %>
-      </span>
+  <!-- Date Filter Bar (Auto-synced to today VN) -->
+  <div class="bg-white border border-[#E5E0D5] p-3.5 flex flex-wrap items-center justify-between gap-3 font-['JetBrains_Mono'] text-xs">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <a href="/admin/bao-cao?filter=today" class="px-3 py-1.5 <%= repFilter === 'today' ? 'bg-[#121316] text-white font-bold' : 'bg-[#FAF8F5] text-[#474A54] hover:text-[#121316]' %>">Hôm Nay</a>
+      <a href="/admin/bao-cao?filter=7days" class="px-3 py-1.5 <%= repFilter === '7days' ? 'bg-[#121316] text-white font-bold' : 'bg-[#FAF8F5] text-[#474A54] hover:text-[#121316]' %>">7 Ngày</a>
+      <a href="/admin/bao-cao?filter=month" class="px-3 py-1.5 <%= repFilter === 'month' ? 'bg-[#121316] text-white font-bold' : 'bg-[#FAF8F5] text-[#474A54] hover:text-[#121316]' %>">Tháng Này</a>
+      <a href="/admin/bao-cao?filter=all" class="px-3 py-1.5 <%= repFilter === 'all' ? 'bg-[#121316] text-white font-bold' : 'bg-[#FAF8F5] text-[#474A54] hover:text-[#121316]' %>">Toàn Thời Gian</a>
     </div>
-    <div class="bg-white border border-[#E5E0D5] p-6 space-y-1">
-      <span class="text-[10px] uppercase font-bold text-[#7A7E8B] block">Doanh thu Combo F&B</span>
-      <strong class="text-3xl font-black text-[#A6853B] font-mono block">
-        <%= (typeof totalFnb !== 'undefined' ? totalFnb : 0).toLocaleString('vi-VN') %> đ
-      </strong>
-      <span class="text-[11px] text-[#7A7E8B] block font-medium">
-        <%= (typeof totalRevenue !== 'undefined' && totalRevenue > 0) ? `Chiếm ${Math.round((totalFnb / totalRevenue) * 100)}% tổng doanh thu` : 'Chưa có đơn mua bắp nước' %>
-      </span>
+
+    <form action="/admin/bao-cao" method="GET" class="flex flex-wrap items-center gap-2">
+      <span class="text-[11px] text-[#7A7E8B]">Từ:</span>
+      <input type="date" name="fromDate" value="<%= repFrom %>" max="<%= repToday %>" class="px-2.5 py-1.5 text-[11px] bg-[#FAF8F5] border border-[#E5E0D5] text-[#121316]" />
+      <span class="text-[11px] text-[#7A7E8B]">Đến:</span>
+      <input type="date" name="toDate" value="<%= repTo %>" max="<%= repToday %>" class="px-2.5 py-1.5 text-[11px] bg-[#FAF8F5] border border-[#E5E0D5] text-[#121316]" />
+      <button type="submit" class="px-3.5 py-1.5 bg-[#BA2D27] hover:bg-[#8E1F1A] text-white font-bold text-[11px] cursor-pointer">Xem Báo Cáo</button>
+    </form>
+  </div>
+
+  <!-- 4 Summary KPIs -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-['JetBrains_Mono']">
+    <div class="bg-white border border-[#E5E0D5] border-l-4 border-l-[#10B981] p-5 space-y-1">
+      <span class="text-[10px] uppercase font-bold text-[#7A7E8B] block">Tổng Doanh Thu Thực Thu</span>
+      <strong class="text-2xl font-black text-[#10B981] block"><%= revTotal.toLocaleString('vi-VN') %> đ</strong>
+      <span class="text-[11px] text-[#7A7E8B] block"><%= typeof totalOrders !== 'undefined' ? totalOrders : 0 %> đơn • <%= typeof totalSeatsSold !== 'undefined' ? totalSeatsSold : 0 %> vé</span>
     </div>
-    <div class="bg-white border border-[#E5E0D5] p-6 space-y-1">
-      <span class="text-[10px] uppercase font-bold text-[#7A7E8B] block">Giá trị trung bình đơn (AOV)</span>
-      <strong class="text-3xl font-black text-[#121316] font-mono block">
-        <%= (typeof aov !== 'undefined' ? aov : 0).toLocaleString('vi-VN') %> đ
-      </strong>
-      <span class="text-[11px] text-[#BA2D27] block font-medium">
-        <%= (typeof avgSeatsPerOrder !== 'undefined' && Number(avgSeatsPerOrder) > 0) ? `Tỷ suất trung bình ${avgSeatsPerOrder} vé / đơn` : 'Chưa có đơn vé được đặt' %>
-      </span>
+
+    <div class="bg-white border border-[#E5E0D5] border-l-4 border-l-[#BA2D27] p-5 space-y-1">
+      <span class="text-[10px] uppercase font-bold text-[#7A7E8B] block">Doanh Thu Vé Phim</span>
+      <strong class="text-2xl font-black text-[#BA2D27] block"><%= revTicket.toLocaleString('vi-VN') %> đ</strong>
+      <span class="text-[11px] text-[#7A7E8B] block">Chiếm <%= ticketPct %>% tổng doanh thu</span>
+    </div>
+
+    <div class="bg-white border border-[#E5E0D5] border-l-4 border-l-[#A6853B] p-5 space-y-1">
+      <span class="text-[10px] uppercase font-bold text-[#7A7E8B] block">Doanh Thu Combo F&amp;B</span>
+      <strong class="text-2xl font-black text-[#A6853B] block"><%= revFnb.toLocaleString('vi-VN') %> đ</strong>
+      <span class="text-[11px] text-[#7A7E8B] block">Chiếm <%= fnbPct %>% tổng doanh thu</span>
+    </div>
+
+    <div class="bg-white border border-[#E5E0D5] border-l-4 border-l-[#121316] p-5 space-y-1">
+      <span class="text-[10px] uppercase font-bold text-[#7A7E8B] block">Trung Bình Đơn (AOV)</span>
+      <strong class="text-2xl font-black text-[#121316] block"><%= (typeof aov !== 'undefined' ? aov : 0).toLocaleString('vi-VN') %> đ</strong>
+      <span class="text-[11px] text-[#7A7E8B] block">Trung bình <%= typeof avgSeatsPerOrder !== 'undefined' ? avgSeatsPerOrder : '0' %> vé / đơn</span>
+    </div>
+  </div>
+
+  <!-- Visual Charts Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Bar Chart: Cinema Revenue (Tickets vs F&B) -->
+    <div class="lg:col-span-7 bg-white border border-[#E5E0D5] p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-[#E5E0D5] pb-2">
+        <h3 class="font-bold text-xs uppercase tracking-wider text-[#121316]">Biểu Đồ Doanh Thu Theo 3 Cụm Rạp</h3>
+        <span class="text-[11px] font-['JetBrains_Mono'] text-[#7A7E8B]">Đơn vị: VNĐ</span>
+      </div>
+      <div class="h-64 relative">
+        <canvas id="cinemaRevenueBarChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Right 5 cols: Revenue Mix + Top Movies -->
+    <div class="lg:col-span-5 bg-white border border-[#E5E0D5] p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#E5E0D5] pb-2">
+        <h3 class="font-bold text-xs uppercase tracking-wider text-[#121316]">Cơ Cấu Nguồn Thu &amp; Top Phim</h3>
+        <span class="text-[11px] font-['JetBrains_Mono'] text-[#7A7E8B]">Vé / F&amp;B</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+        <div class="h-40 relative">
+          <canvas id="revenueMixDoughnutChart"></canvas>
+        </div>
+        <div class="space-y-2 text-xs font-['JetBrains_Mono']">
+          <div class="p-2.5 bg-[#FAF8F5] border border-[#E5E0D5]">
+            <span class="text-[#BA2D27] font-bold block">Vé Xem Phim (<%= ticketPct %>%)</span>
+            <span class="text-[#121316] font-bold"><%= revTicket.toLocaleString('vi-VN') %>đ</span>
+          </div>
+          <div class="p-2.5 bg-[#FAF8F5] border border-[#E5E0D5]">
+            <span class="text-[#A6853B] font-bold block">Bắp Nước F&amp;B (<%= fnbPct %>%)</span>
+            <span class="text-[#121316] font-bold"><%= revFnb.toLocaleString('vi-VN') %>đ</span>
+          </div>
+        </div>
+      </div>
+
+      <% if (topMovieRevs.length > 0) { %>
+        <div class="pt-3 border-t border-[#E5E0D5] space-y-2">
+          <span class="text-[10px] font-['JetBrains_Mono'] font-bold uppercase text-[#7A7E8B] block">Top Phim / Nhóm Doanh Thu</span>
+          <% topMovieRevs.forEach(function(m, i) { %>
+            <div class="flex items-center justify-between text-xs gap-2">
+              <span class="truncate text-[#121316] font-medium"><%= i + 1 %>. <%= m.title %></span>
+              <span class="font-['JetBrains_Mono'] font-bold text-[#BA2D27] shrink-0"><%= Number(m.revenue || 0).toLocaleString('vi-VN') %>đ</span>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
     </div>
   </div>
 
@@ -54,9 +134,9 @@
   <div class="bg-white border border-[#E5E0D5] overflow-x-auto shadow-sm">
     <div class="p-4 border-b border-[#E5E0D5] flex items-center justify-between font-['JetBrains_Mono']">
       <h3 class="font-bold text-xs text-[#121316] uppercase tracking-wider">
-        Doanh Số Chi Tiết Theo 3 Cụm Rạp Quy Nhơn
+        Bảng Số Liệu Chi Tiết Theo Cụm Rạp
       </h3>
-      <span class="text-xs text-[#7A7E8B]">Tháng <%= (new Date().getMonth() + 1) %>/<%= new Date().getFullYear() %></span>
+      <span class="text-xs text-[#7A7E8B]">Cập nhật tới: <%= repToday %></span>
     </div>
 
     <table class="w-full text-left text-xs font-['Plus_Jakarta_Sans'] border-collapse">
@@ -67,21 +147,25 @@
           <th class="py-3.5 px-4">Vé Đã Bán</th>
           <th class="py-3.5 px-4">Tỷ Lệ Lấp Đầy</th>
           <th class="py-3.5 px-4">Doanh Thu Vé</th>
-          <th class="py-3.5 px-4">Doanh Thu F&B</th>
+          <th class="py-3.5 px-4">Doanh Thu F&amp;B</th>
           <th class="py-3.5 px-4 text-right">Tổng Doanh Thu</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-[#E5E0D5] font-['JetBrains_Mono']">
-        <% 
-          const activeReports = (typeof cinemaReports !== 'undefined' && cinemaReports) ? cinemaReports : [];
-        %>
         <% if (activeReports.length > 0) { %>
           <% activeReports.forEach(function(item) { %>
             <tr class="hover:bg-[#FAF8F5]">
               <td class="py-3.5 px-4 font-bold text-[#121316]"><%= item.name %></td>
               <td class="py-3.5 px-4"><%= item.showCount %> suất</td>
               <td class="py-3.5 px-4 font-bold text-[#121316]"><%= item.ticketCount %> vé</td>
-              <td class="py-3.5 px-4 <%= item.occupancyRate > 0 ? 'text-[#10B981]' : 'text-[#7A7E8B]' %> font-bold"><%= item.occupancyRate %>%</td>
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-2">
+                  <div class="w-16 h-1.5 bg-[#E5E0D5] overflow-hidden">
+                    <div class="h-full bg-[#10B981]" style="width: <%= item.occupancyRate %>%"></div>
+                  </div>
+                  <span class="<%= item.occupancyRate > 0 ? 'text-[#10B981]' : 'text-[#7A7E8B]' %> font-bold"><%= item.occupancyRate %>%</span>
+                </div>
+              </td>
               <td class="py-3.5 px-4"><%= Number(item.ticketRevenue || 0).toLocaleString('vi-VN') %> đ</td>
               <td class="py-3.5 px-4"><%= Number(item.fnbRevenue || 0).toLocaleString('vi-VN') %> đ</td>
               <td class="py-3.5 px-4 text-right font-bold text-[#BA2D27]"><%= Number(item.totalRevenue || 0).toLocaleString('vi-VN') %> đ</td>
@@ -90,9 +174,7 @@
         <% } else { %>
           <tr>
             <td colspan="7" class="py-12 text-center text-[#7A7E8B] font-['Plus_Jakarta_Sans']">
-              <span class="material-symbols-outlined text-3xl text-[#7A7E8B]/60 block mb-2">bar_chart</span>
-              Chưa có dữ liệu doanh thu hoặc suất chiếu phát sinh trong cơ sở dữ liệu.<br/>
-              <span class="text-[11px] text-[#7A7E8B]/70 mt-1 block">Số liệu từng rạp sẽ tự động thống kê thời gian thực ngay khi có suất chiếu và đơn vé được đặt.</span>
+              Chưa có dữ liệu doanh thu trong khoảng thời gian đã chọn.
             </td>
           </tr>
         <% } %>
@@ -103,18 +185,89 @@
 </main>
 
 <script>
+  (function initRevenueCharts() {
+    if (typeof Chart === 'undefined') return;
+    const reports = <%- JSON.stringify(activeReports) %>;
+    const labels = reports.map(r => r.name);
+    const ticketData = reports.map(r => r.ticketRevenue || 0);
+    const fnbData = reports.map(r => r.fnbRevenue || 0);
+
+    const barCtx = document.getElementById('cinemaRevenueBarChart')?.getContext('2d');
+    if (barCtx) {
+      new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Doanh thu Vé', data: ticketData, backgroundColor: '#BA2D27' },
+            { label: 'Doanh thu F&B', data: fnbData, backgroundColor: '#A6853B' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              ticks: { callback: v => Number(v).toLocaleString('vi-VN') + 'đ' }
+            }
+          }
+        }
+      });
+    }
+
+    const mixCtx = document.getElementById('revenueMixDoughnutChart')?.getContext('2d');
+    if (mixCtx) {
+      const tVal = <%= revTicket %>;
+      const fVal = <%= revFnb %>;
+      const hasAny = (tVal + fVal) > 0;
+      new Chart(mixCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Vé Phim', 'Combo F&B'],
+          datasets: [{
+            data: hasAny ? [tVal, fVal] : [1, 0],
+            backgroundColor: hasAny ? ['#BA2D27', '#A6853B'] : ['#E5E0D5', '#E5E0D5'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+  })();
+
   function exportRevenueCsv() {
-    var rows = [['Cum Rap', 'So Suat Chieu', 'Ve Da Ban', 'Ty Le Lap Day (%)', 'Doanh Thu Ve (VND)', 'Doanh Thu F&B (VND)', 'Tong Doanh Thu (VND)']];
-    var data = <%- JSON.stringify((typeof cinemaReports !== 'undefined' && cinemaReports) ? cinemaReports : []).replace(/</g, '\\u003c') %>;
-    data.forEach(function(item) {
-      rows.push([item.name, item.showCount, item.ticketCount, item.occupancyRate, item.ticketRevenue || 0, item.fnbRevenue || 0, item.totalRevenue || 0]);
-    });
-    var csv = '\uFEFF' + rows.map(function(r) { return r.map(function(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'bao-cao-doanh-thu-cinego.csv';
+    const rows = [
+      ['Cum Rap', 'So Suat Chieu', 'Ve Da Ban', 'Ty Le Lap Day (%)', 'Doanh Thu Ve', 'Doanh Thu F&B', 'Tong Doanh Thu']
+    ];
+    <% activeReports.forEach(function(item) { %>
+      rows.push([
+        '<%= item.name %>',
+        '<%= item.showCount %>',
+        '<%= item.ticketCount %>',
+        '<%= item.occupancyRate %>',
+        '<%= item.ticketRevenue %>',
+        '<%= item.fnbRevenue %>',
+        '<%= item.totalRevenue %>'
+      ]);
+    <% }); %>
+    const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'CineGo_BaoCaoDoanhThu_<%= repToday %>.csv';
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 </script>
 

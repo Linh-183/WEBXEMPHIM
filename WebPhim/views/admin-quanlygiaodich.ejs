@@ -10,17 +10,55 @@
     </div>
   </div>
 
-  <!-- Search & Filter Bar -->
-  <div class="bg-white border border-[#E5E0D5] p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-    <div class="flex items-center gap-2 w-full sm:w-80 bg-[#FAF8F5] border border-[#E5E0D5] px-3 py-2 text-xs">
-      <span class="material-symbols-outlined text-[#7A7E8B] text-lg">search</span>
-      <input type="text" id="txSearchInput" placeholder="Tìm theo mã vé (#CNE...), tên khách..." class="bg-transparent border-none text-xs text-[#121316] placeholder-[#A6AAB6] focus:outline-none w-full" oninput="filterAdminTx()" />
+<%
+  const txToday = (typeof todayYmd !== 'undefined' && todayYmd) ? todayYmd : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const txUsers = (typeof customerNames !== 'undefined' && Array.isArray(customerNames)) ? customerNames : [];
+%>
+  <!-- Search & Multi-Criteria Filter Bar -->
+  <div class="bg-white border border-[#E5E0D5] p-4 space-y-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end text-xs font-['JetBrains_Mono']">
+      <div class="lg:col-span-4">
+        <label class="block text-[10px] font-bold text-[#7A7E8B] uppercase mb-1">Tìm Mã Vé / Phim</label>
+        <input type="text" id="txSearchInput" placeholder="Mã vé (#CNE...), tên phim, khách..." class="w-full bg-[#FAF8F5] border border-[#E5E0D5] px-3 py-2 text-xs text-[#121316] placeholder-[#A6AAB6] focus:outline-none focus:border-[#121316]" oninput="applyTxFilters()" />
+      </div>
+
+      <div class="lg:col-span-3">
+        <label class="block text-[10px] font-bold text-[#7A7E8B] uppercase mb-1">Tên Người Dùng</label>
+        <select id="txUserSelect" onchange="applyTxFilters()" class="w-full bg-[#FAF8F5] border border-[#E5E0D5] px-3 py-2 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
+          <option value="">-- Tất cả người dùng --</option>
+          <% txUsers.forEach(function(uName) { %>
+            <option value="<%= uName.toLowerCase() %>"><%= uName %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="lg:col-span-2">
+        <label class="block text-[10px] font-bold text-[#7A7E8B] uppercase mb-1">Từ Ngày</label>
+        <input type="date" id="txFromDate" max="<%= txToday %>" onchange="applyTxFilters()" class="w-full bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 py-2 text-xs text-[#121316]" />
+      </div>
+
+      <div class="lg:col-span-2">
+        <label class="block text-[10px] font-bold text-[#7A7E8B] uppercase mb-1">Đến Ngày</label>
+        <input type="date" id="txToDate" max="<%= txToday %>" onchange="applyTxFilters()" class="w-full bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 py-2 text-xs text-[#121316]" />
+      </div>
+
+      <div class="lg:col-span-1 flex gap-1">
+        <button type="button" onclick="resetTxFilters()" class="w-full px-2.5 py-2 bg-[#FAF8F5] border border-[#E5E0D5] hover:border-[#121316] text-[11px] font-bold text-[#121316] cursor-pointer">Đặt lại</button>
+      </div>
     </div>
 
-    <div class="flex items-center gap-2 text-xs font-['JetBrains_Mono']">
-      <button onclick="filterTx('all', this)" class="tx-filter-btn px-3 py-1.5 bg-[#121316] text-white font-bold">Tất Cả</button>
-      <button onclick="filterTx('success', this)" class="tx-filter-btn px-3 py-1.5 bg-[#FAF8F5] border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]">Thành Công</button>
-      <button onclick="filterTx('refunded', this)" class="tx-filter-btn px-3 py-1.5 bg-[#FAF8F5] border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]">Đã Hoàn Tiền</button>
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E5E0D5] text-xs font-['JetBrains_Mono']">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="setTxDateQuick('today')" class="px-2.5 py-1 bg-[#FAF8F5] border border-[#E5E0D5] hover:border-[#121316] text-[11px] cursor-pointer">Hôm nay (<%= txToday %>)</button>
+        <button type="button" onclick="setTxDateQuick('month')" class="px-2.5 py-1 bg-[#FAF8F5] border border-[#E5E0D5] hover:border-[#121316] text-[11px] cursor-pointer">Tháng này</button>
+        <button type="button" onclick="setTxDateQuick('all')" class="px-2.5 py-1 bg-[#FAF8F5] border border-[#E5E0D5] hover:border-[#121316] text-[11px] cursor-pointer">Mọi ngày</button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="filterTx('all', this)" class="tx-filter-btn px-3 py-1 bg-[#121316] text-white font-bold cursor-pointer">Tất Cả</button>
+        <button type="button" onclick="filterTx('success', this)" class="tx-filter-btn px-3 py-1 bg-[#FAF8F5] border border-[#E5E0D5] text-[#474A54] hover:text-[#121316] cursor-pointer">Thành Công</button>
+        <button type="button" onclick="filterTx('refunded', this)" class="tx-filter-btn px-3 py-1 bg-[#FAF8F5] border border-[#E5E0D5] text-[#474A54] hover:text-[#121316] cursor-pointer">Đã Hoàn Tiền</button>
+      </div>
     </div>
   </div>
 
@@ -49,8 +87,9 @@
               const cinemaName = t.cinema || 'CGV Kim Cúc Plaza';
               const seatList = (t.seats && t.seats.length > 0) ? t.seats.join(', ') : 'Chưa xếp ghế';
               const searchStr = (code + ' ' + custName + ' ' + movieTitle + ' ' + cinemaName).toLowerCase();
+              const txCreatedYmd = t.createdAt ? new Date(t.createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }) : (t.date || '');
           %>
-            <tr class="hover:bg-[#FAF8F5] transition-colors tx-row" data-status="success" data-search="<%= searchStr %>">
+            <tr class="hover:bg-[#FAF8F5] transition-colors tx-row" data-status="success" data-search="<%= searchStr %>" data-customer="<%= custName.toLowerCase() %>" data-date="<%= txCreatedYmd %>">
               <td class="py-3.5 px-4 font-['JetBrains_Mono'] font-bold text-[#BA2D27]">#<%= code %></td>
               <td class="py-3.5 px-4">
                 <strong class="text-[#121316] block"><%= custName %></strong>
@@ -120,20 +159,58 @@
 </main>
 
 <script>
+  let activeTxStatus = 'all';
+
   function filterTx(status, btn) {
+    activeTxStatus = status;
     document.querySelectorAll('.tx-filter-btn').forEach(b => {
       b.classList.remove('bg-[#121316]', 'text-white', 'font-bold');
       b.classList.add('bg-[#FAF8F5]', 'text-[#474A54]');
     });
     btn.classList.remove('bg-[#FAF8F5]', 'text-[#474A54]');
     btn.classList.add('bg-[#121316]', 'text-white', 'font-bold');
+    applyTxFilters();
+  }
+
+  function setTxDateQuick(mode) {
+    const today = '<%= txToday %>';
+    const fromEl = document.getElementById('txFromDate');
+    const toEl = document.getElementById('txToDate');
+    if (mode === 'today') {
+      fromEl.value = today;
+      toEl.value = today;
+    } else if (mode === 'month') {
+      fromEl.value = today.slice(0, 7) + '-01';
+      toEl.value = today;
+    } else {
+      fromEl.value = '';
+      toEl.value = '';
+    }
+    applyTxFilters();
+  }
+
+  function resetTxFilters() {
+    document.getElementById('txSearchInput').value = '';
+    document.getElementById('txUserSelect').value = '';
+    document.getElementById('txFromDate').value = '';
+    document.getElementById('txToDate').value = '';
+    applyTxFilters();
+  }
+
+  function applyTxFilters() {
+    const q = (document.getElementById('txSearchInput')?.value || '').toLowerCase().trim();
+    const userVal = (document.getElementById('txUserSelect')?.value || '').toLowerCase().trim();
+    const fromVal = document.getElementById('txFromDate')?.value || '';
+    const toVal = document.getElementById('txToDate')?.value || '';
 
     document.querySelectorAll('.tx-row').forEach(row => {
-      if (status === 'all' || row.dataset.status === status) {
-        row.classList.remove('hidden');
-      } else {
-        row.classList.add('hidden');
-      }
+      const matchStatus = activeTxStatus === 'all' || row.dataset.status === activeTxStatus;
+      const matchSearch = !q || (row.dataset.search || '').includes(q);
+      const matchUser = !userVal || (row.dataset.customer || '') === userVal;
+      const rDate = row.dataset.date || '';
+      const matchFrom = !fromVal || (rDate && rDate >= fromVal);
+      const matchTo = !toVal || (rDate && rDate <= toVal);
+      row.classList.toggle('hidden', !(matchStatus && matchSearch && matchUser && matchFrom && matchTo));
     });
   }
 
@@ -148,18 +225,6 @@
             'Ghế ngồi: ' + seats + '\n' +
             'Tổng thanh toán: ' + price);
     }
-  }
-
-  function filterAdminTx() {
-    const q = document.getElementById('txSearchInput').value.toLowerCase();
-    document.querySelectorAll('.tx-row').forEach(row => {
-      const search = row.dataset.search || '';
-      if (search.includes(q)) {
-        row.classList.remove('hidden');
-      } else {
-        row.classList.add('hidden');
-      }
-    });
   }
 </script>
 

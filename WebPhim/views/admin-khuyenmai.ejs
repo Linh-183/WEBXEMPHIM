@@ -25,9 +25,8 @@
       <span class="px-2.5 py-1 bg-white border border-[#E5E0D5] text-[#121316]">
         FLASH SALE: <strong class="text-[#A6853B]"><%= allFlashSales.length %></strong>
       </span>
-      <a href="/flash-sale" target="_blank" class="px-3 py-1 bg-[#121316] text-white hover:bg-[#BA2D27] font-bold text-[11px] transition-colors flex items-center gap-1">
-        <span>Xem Trang Flash Sale</span>
-        <span class="material-symbols-outlined text-[13px]">open_in_new</span>
+      <a href="/flash-sale" target="_blank" class="px-3.5 py-1.5 bg-[#121316] text-white hover:bg-[#BA2D27] font-bold text-[11px] transition-colors">
+        Xem Trang Flash Sale
       </a>
     </div>
   </div>
@@ -37,11 +36,11 @@
 
   <!-- TAB SWITCHER -->
   <div class="flex items-center gap-2 border-b border-[#E5E0D5] pb-px">
-    <a href="/admin/khuyen-mai?tab=voucher" class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors border-b-2 flex items-center gap-2 <%= currentTab === 'voucher' ? 'border-[#BA2D27] text-[#BA2D27] bg-[#FAF8F5]' : 'border-transparent text-[#7A7E8B] hover:text-[#121316]' %>">
-      <span>🎟️ 1. Quản Lý Voucher (<%= allVouchers.length %>)</span>
+    <a href="/admin/khuyen-mai?tab=voucher" class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors border-b-2 <%= currentTab === 'voucher' ? 'border-[#BA2D27] text-[#BA2D27] bg-white' : 'border-transparent text-[#7A7E8B] hover:text-[#121316]' %>">
+      1. Quản Lý Voucher (<%= allVouchers.length %>)
     </a>
-    <a href="/admin/khuyen-mai?tab=flashsale" class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors border-b-2 flex items-center gap-2 <%= currentTab === 'flashsale' ? 'border-[#BA2D27] text-[#BA2D27] bg-[#FAF8F5]' : 'border-transparent text-[#7A7E8B] hover:text-[#121316]' %>">
-      <span>⚡ 2. Sự Kiện Săn Vé Flash Sale (<%= allFlashSales.length %>)</span>
+    <a href="/admin/khuyen-mai?tab=flashsale" class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors border-b-2 <%= currentTab === 'flashsale' ? 'border-[#BA2D27] text-[#BA2D27] bg-white' : 'border-transparent text-[#7A7E8B] hover:text-[#121316]' %>">
+      2. Sự Kiện Săn Vé Flash Sale (<%= allFlashSales.length %>)
     </a>
   </div>
 

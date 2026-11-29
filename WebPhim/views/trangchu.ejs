@@ -10,7 +10,7 @@
   <!-- =========================================================================
        1. THE CURATED MASTHEAD SPOTLIGHT (COMPACT POSTER HERO CAROUSEL)
        ========================================================================= -->
-  <section id="heroCarouselSection" class="bg-[#0E1015] text-[#FAF8F5] border-b border-white/10 relative overflow-hidden">
+  <section id="heroCarouselSection" class="bg-gradient-to-br from-[#F4EDE2] via-[#FAF7F2] to-[#ECE2D0] text-[#121316] border-b border-[#E5E0D5] relative overflow-hidden">
     <div class="max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-14 py-8 lg:py-12 relative z-10">
       <% if (heroList.length > 0) { %>
       <!-- Hero Slides Container (Khung cố định 100%, chống đổi kích cỡ khi chuyển phim) -->
@@ -26,41 +26,41 @@
                   <span class="px-2.5 py-1 bg-[#BA2D27] text-white font-bold tracking-wider uppercase">
                     TIÊU ĐIỂM CHIẾU RẠP QUY NHƠN
                   </span>
-                  <span class="text-white/40">/</span>
-                  <span class="px-2.5 py-1 bg-white/10 text-[#A6853B] border border-[#A6853B]/30 font-semibold tracking-wider uppercase">
+                  <span class="text-[#7A7E8B]">/</span>
+                  <span class="px-2.5 py-1 bg-white text-[#A6853B] border border-[#E5E0D5] font-semibold tracking-wider uppercase">
                     PHIM 0<%= idx + 1 %> / 0<%= heroList.length %>
                   </span>
                 </div>
 
                 <div class="space-y-1">
-                  <span class="font-['JetBrains_Mono'] text-[11px] tracking-[0.2em] font-semibold uppercase text-white/50 block">TÁC PHẨM ĐIỆN ẢNH ĐANG CHIẾU</span>
-                  <h1 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold leading-[1.18] tracking-tight text-[#FAF8F5] line-clamp-2">
+                  <span class="font-['JetBrains_Mono'] text-[11px] tracking-[0.2em] font-semibold uppercase text-[#7A7E8B] block">TÁC PHẨM ĐIỆN ẢNH ĐANG CHIẾU</span>
+                  <h1 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold leading-[1.18] tracking-tight text-[#121316] line-clamp-2">
                     <%= item.title %>
                   </h1>
                 </div>
 
                 <!-- Synopsis / Pull Quote with strict line clamp to prevent vertical expansion -->
-                <p class="border-l-2 border-[#BA2D27] pl-4 py-1 text-sm text-[#C5C8D1] leading-relaxed max-w-xl font-normal line-clamp-3">
+                <p class="border-l-2 border-[#BA2D27] pl-4 py-1 text-sm text-[#474A54] leading-relaxed max-w-xl font-normal line-clamp-3">
                   <%= item.description ? item.description : 'Một tác phẩm điện ảnh xuất sắc với hình ảnh choáng ngợp và kịch bản cuốn hút đang được công chiếu tại các rạp Quy Nhơn.' %>
                 </p>
 
                 <!-- Technical Ledger -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-white/10 font-['JetBrains_Mono'] text-[11px] text-white/60">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-[#E5E0D5] font-['JetBrains_Mono'] text-[11px] text-[#7A7E8B]">
                   <div>
-                    <span class="block text-white/40 uppercase text-[10px]">Đạo diễn</span>
-                    <span class="text-white font-medium truncate block"><%= item.director || 'Chưa cập nhật' %></span>
+                    <span class="block text-[#7A7E8B] uppercase text-[10px]">Đạo diễn</span>
+                    <span class="text-[#121316] font-semibold truncate block"><%= item.director || 'Chưa cập nhật' %></span>
                   </div>
                   <div>
-                    <span class="block text-white/40 uppercase text-[10px]">Thời lượng</span>
-                    <span class="text-white font-medium"><%= item.duration || 120 %> Phút</span>
+                    <span class="block text-[#7A7E8B] uppercase text-[10px]">Thời lượng</span>
+                    <span class="text-[#121316] font-semibold"><%= item.duration || 120 %> Phút</span>
                   </div>
                   <div>
-                    <span class="block text-white/40 uppercase text-[10px]">Phân loại</span>
+                    <span class="block text-[#7A7E8B] uppercase text-[10px]">Phân loại</span>
                     <span class="text-[#BA2D27] font-bold"><%= item.ageRating || 'P' %></span>
                   </div>
                   <div>
-                    <span class="block text-white/40 uppercase text-[10px]">Thể loại</span>
-                    <span class="text-[#A6853B] font-medium truncate block"><%= item.genre || 'Điện ảnh' %></span>
+                    <span class="block text-[#7A7E8B] uppercase text-[10px]">Thể loại</span>
+                    <span class="text-[#A6853B] font-semibold truncate block"><%= item.genre || 'Điện ảnh' %></span>
                   </div>
                 </div>
 
@@ -68,14 +68,12 @@
                 <div class="flex flex-wrap items-center gap-4 pt-1">
                   <a href="/dat-ve/<%= item._id %>" class="btn-editorial-cinnabar text-xs !py-3 !px-6">
                     <span>Đặt Vé Suất Chiếu Ngay</span>
-                    <span class="font-['JetBrains_Mono'] text-xs">→</span>
                   </a>
                   <button type="button" 
                           data-trailer="<%= item.trailerUrl || '' %>"
                           data-title="<%= item.title %> (Trailer)"
                           onclick="openTrailerModal(this.dataset.trailer, this.dataset.title)" 
-                          class="btn-editorial-secondary !border-white/30 !text-white hover:!bg-white hover:!text-[#0E1015] text-xs !py-3 !px-5">
-                    <span class="material-symbols-outlined text-base">play_circle</span>
+                          class="btn-editorial-secondary !border-[#121316] !text-[#121316] hover:!bg-[#121316] hover:!text-white text-xs !py-3 !px-5">
                     <span>Xem Trailer</span>
                   </button>
                 </div>
@@ -88,26 +86,24 @@
                      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMovieDetailModal('<%= item._id %>');}"
                      role="button" tabindex="0"
                      title="Bấm để xem thông tin chi tiết phim"
-                     class="cinego-hero-poster-frame cursor-pointer bg-[#0E1015] border border-white/20 hover:border-[#BA2D27] transition-colors shadow-2xl relative overflow-hidden w-[240px] xs:w-[270px] sm:w-[300px] aspect-[2/3] shrink-0 mx-auto">
+                     class="cinego-hero-poster-frame cursor-pointer bg-[#FAF8F5] border-2 border-[#E5E0D5] hover:border-[#BA2D27] transition-colors shadow-xl relative overflow-hidden w-[240px] xs:w-[270px] sm:w-[300px] aspect-[2/3] shrink-0 mx-auto">
                   <img src="<%= item.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80' %>" 
                        alt="<%= item.title %>" 
-                       class="w-full h-full object-contain object-center filter brightness-[0.95] contrast-[1.05]" 
+                       class="w-full h-full object-cover object-center" 
                        loading="<%= idx === 0 ? 'eager' : 'lazy' %>"
                        fetchpriority="<%= idx === 0 ? 'high' : 'auto' %>"
                        decoding="async" />
-                  
-                  <div class="absolute inset-0 bg-gradient-to-t from-[#0E1015] via-transparent to-transparent opacity-80 pointer-events-none"></div>
 
-                  <div class="absolute top-3 left-3 font-['JetBrains_Mono'] text-[9px] tracking-widest text-white/90 bg-black/70 backdrop-blur-sm px-2 py-0.5 border border-white/20">
+                  <div class="absolute top-3 left-3 font-['JetBrains_Mono'] text-[9px] tracking-widest text-white bg-[#121316]/80 backdrop-blur-sm px-2 py-0.5">
                     TIÊU ĐIỂM NO. 0<%= idx + 1 %>
                   </div>
 
-                  <div class="absolute bottom-3 left-3 right-3 p-3 bg-[#0E1015]/95 border border-white/15 backdrop-blur-md">
-                    <span class="font-['JetBrains_Mono'] text-[9px] uppercase text-white/50 block mb-0.5">
+                  <div class="absolute bottom-3 left-3 right-3 p-3 bg-white/95 border border-[#E5E0D5] backdrop-blur-md shadow-sm">
+                    <span class="font-['JetBrains_Mono'] text-[9px] uppercase text-[#7A7E8B] block mb-0.5">
                       CGV Kim Cúc • Starlight • DCine Quy Nhơn
                     </span>
                     <div class="flex items-center justify-between text-xs font-['JetBrains_Mono']">
-                      <span class="text-white font-bold truncate max-w-[190px]"><%= item.title %></span>
+                      <span class="text-[#121316] font-bold truncate max-w-[190px]"><%= item.title %></span>
                       <a href="/dat-ve/<%= item._id %>" onclick="event.stopPropagation()" class="text-[#BA2D27] hover:underline font-bold shrink-0 ml-2">Chọn Ghế</a>
                     </div>
                   </div>
@@ -120,23 +116,19 @@
       </div>
 
       <!-- Carousel Nav Controls -->
-      <div class="mt-6 pt-5 border-t border-white/10 flex items-center justify-between">
+      <div class="mt-6 pt-5 border-t border-[#E5E0D5] flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <button type="button" id="btnHeroPrev" class="w-9 h-9 border border-white/20 bg-white/5 hover:bg-white hover:text-[#0E1015] text-white flex items-center justify-center transition-all cursor-pointer" aria-label="Phim trước">
-            <span class="material-symbols-outlined text-base">arrow_back</span>
+          <button type="button" id="btnHeroPrev" class="w-9 h-9 border border-[#E5E0D5] bg-white hover:bg-[#121316] hover:text-white text-[#121316] flex items-center justify-center transition-all cursor-pointer font-bold" aria-label="Phim trước">
+            &lsaquo;
           </button>
-          <button type="button" id="btnHeroNext" class="w-9 h-9 border border-white/20 bg-white/5 hover:bg-white hover:text-[#0E1015] text-white flex items-center justify-center transition-all cursor-pointer" aria-label="Phim tiếp">
-            <span class="material-symbols-outlined text-base">arrow_forward</span>
+          <button type="button" id="btnHeroNext" class="w-9 h-9 border border-[#E5E0D5] bg-white hover:bg-[#121316] hover:text-white text-[#121316] flex items-center justify-center transition-all cursor-pointer font-bold" aria-label="Phim tiếp">
+            &rsaquo;
           </button>
           <div class="flex items-center gap-2 ml-2" id="heroDotsNav">
             <% heroList.forEach(function(item, idx) { %>
-              <button type="button" data-dot-index="<%= idx %>" class="hero-dot-btn w-7 h-1 transition-all cursor-pointer <%= idx === 0 ? 'bg-[#BA2D27]' : 'bg-white/20 hover:bg-white/50' %>" aria-label="Slide <%= idx + 1 %>"></button>
+              <button type="button" data-dot-index="<%= idx %>" class="hero-dot-btn w-7 h-1 transition-all cursor-pointer <%= idx === 0 ? 'bg-[#BA2D27]' : 'bg-[#D6CFC2] hover:bg-[#7A7E8B]' %>" aria-label="Slide <%= idx + 1 %>"></button>
             <% }); %>
           </div>
-        </div>
-
-        <div class="text-[11px] font-['JetBrains_Mono'] text-white/40">
-          CINEGO CURATED SELECTION 2026
         </div>
       </div>
       <% } else { %>
@@ -400,8 +392,7 @@
             <h3 class="font-serif text-xl font-bold text-[#121316] mt-0.5">CGV Kim Cúc Plaza</h3>
             <p class="text-xs text-[#7A7E8B] mt-1">Tầng 3, TTTM Kim Cúc Plaza, P. Ghềnh Ráng, Quy Nhơn</p>
           </div>
-          <div class="pt-3 border-t border-[#E5E0D5] flex items-center justify-between text-xs font-['JetBrains_Mono']">
-            <span class="text-[#10B981] font-bold">3 Phòng Chiếu</span>
+          <div class="pt-3 border-t border-[#E5E0D5] flex items-center justify-end text-xs font-['JetBrains_Mono']">
             <a href="/he-thong-rap#cgv" class="text-[#121316] hover:text-[#BA2D27] font-bold">Khám Phá</a>
           </div>
         </div>
@@ -416,8 +407,7 @@
             <h3 class="font-serif text-xl font-bold text-[#121316] mt-0.5">Starlight Nguyễn Kim</h3>
             <p class="text-xs text-[#7A7E8B] mt-1">Tầng 4 TTTM Nguyễn Kim, 06 Trần Phú, Quy Nhơn</p>
           </div>
-          <div class="pt-3 border-t border-[#E5E0D5] flex items-center justify-between text-xs font-['JetBrains_Mono']">
-            <span class="text-[#10B981] font-bold">Ghế Đôi Sweetbox</span>
+          <div class="pt-3 border-t border-[#E5E0D5] flex items-center justify-end text-xs font-['JetBrains_Mono']">
             <a href="/he-thong-rap#starlight" class="text-[#121316] hover:text-[#BA2D27] font-bold">Khám Phá</a>
           </div>
         </div>
@@ -432,8 +422,7 @@
             <h3 class="font-serif text-xl font-bold text-[#121316] mt-0.5">DCine Quy Nhơn</h3>
             <p class="text-xs text-[#7A7E8B] mt-1">Ngã ba Đống Đa, P. Thị Nại, TP. Quy Nhơn</p>
           </div>
-          <div class="pt-3 border-t border-[#E5E0D5] flex items-center justify-between text-xs font-['JetBrains_Mono']">
-            <span class="text-[#10B981] font-bold">Phòng Chiếu VIP</span>
+          <div class="pt-3 border-t border-[#E5E0D5] flex items-center justify-end text-xs font-['JetBrains_Mono']">
             <a href="/he-thong-rap#dcine" class="text-[#121316] hover:text-[#BA2D27] font-bold">Khám Phá</a>
           </div>
         </div>

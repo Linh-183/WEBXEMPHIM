@@ -1,5 +1,6 @@
 // File: dieu-huong/quan-tri.js
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Movie = require('../models/Movie');
 const User = require('../models/User'); 
@@ -52,30 +53,77 @@ function getTicketRevenue(t) {
     return calculateSeatsPrice(t.seats) + (Number(t.comboTotal) || 0);
 }
 
+function getTodayVnYmd() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+}
+
+function parseVnDateRange(filter, fromDate, toDate) {
+    const todayYmd = getTodayVnYmd();
+    const cleanFrom = /^\d{4}-\d{2}-\d{2}$/.test(fromDate || '') ? fromDate : '';
+    const cleanTo = /^\d{4}-\d{2}-\d{2}$/.test(toDate || '') ? toDate : '';
+    if (cleanFrom || cleanTo) {
+        const effFrom = cleanFrom || cleanTo;
+        const effTo = cleanTo || cleanFrom;
+        const start = new Date(`${effFrom}T00:00:00.000+07:00`);
+        const end = new Date(`${effTo}T23:59:59.999+07:00`);
+        return { start, end, fromDate: effFrom, toDate: effTo, todayYmd, filter: 'custom', isFiltered: true };
+    }
+    const [y, m, d] = todayYmd.split('-').map(Number);
+    if (filter === 'today') {
+        return {
+            start: new Date(`${todayYmd}T00:00:00.000+07:00`),
+            end: new Date(`${todayYmd}T23:59:59.999+07:00`),
+            fromDate: todayYmd,
+            toDate: todayYmd,
+            todayYmd,
+            filter: 'today',
+            isFiltered: true
+        };
+    }
+    if (filter === '7days') {
+        const startDt = new Date(Date.UTC(y, m - 1, d - 6));
+        const from7 = startDt.toISOString().slice(0, 10);
+        return {
+            start: new Date(`${from7}T00:00:00.000+07:00`),
+            end: new Date(`${todayYmd}T23:59:59.999+07:00`),
+            fromDate: from7,
+            toDate: todayYmd,
+            todayYmd,
+            filter: '7days',
+            isFiltered: true
+        };
+    }
+    if (filter === 'month') {
+        const monthStart = `${y}-${String(m).padStart(2, '0')}-01`;
+        return {
+            start: new Date(`${monthStart}T00:00:00.000+07:00`),
+            end: new Date(`${todayYmd}T23:59:59.999+07:00`),
+            fromDate: monthStart,
+            toDate: todayYmd,
+            todayYmd,
+            filter: 'month',
+            isFiltered: true
+        };
+    }
+    return { start: null, end: null, fromDate: '', toDate: '', todayYmd, filter: 'all', isFiltered: false };
+}
+
 router.get('/', async (req, res) => {
     try {
-        const filter = req.query.filter || 'all'; 
+        const range = parseVnDateRange(req.query.filter || 'all', req.query.fromDate, req.query.toDate);
         const now = new Date();
-        
-        let start, end;
-        if (filter === 'today') {
-            start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-            end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-        } else if (filter === 'month') {
-            start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-            end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-        }
+        const { start, end, fromDate, toDate, todayYmd, filter, isFiltered } = range;
 
         // 1. TỔNG SỐ PHIM
         const totalMovies = await Movie.countDocuments();
 
         // 2. TÍNH TOÁN NGƯỜI DÙNG MỚI
         const userQuery = { vaiTro: 'user' };
-        if (filter !== 'all') userQuery.createdAt = { $gte: start, $lte: end };
+        if (isFiltered) userQuery.createdAt = { $gte: start, $lte: end };
         const newUsersCount = await User.countDocuments(userQuery);
 
         // 3. TÍNH DOANH THU, VÉ BÁN, TOP PHIM & TỶ TRỌNG RẠP BẰNG AGGREGATION TRONG MONGODB
-        const dateMatch = filter !== 'all' ? { createdAt: { $gte: start, $lte: end } } : {};
+        const dateMatch = isFiltered ? { createdAt: { $gte: start, $lte: end } } : {};
         const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
 
         const [summaryAgg, topMoviesAgg, cinemaAgg, sevenDayAgg] = await Promise.all([
@@ -173,7 +221,10 @@ router.get('/', async (req, res) => {
             chartRevenueData,
             chartTicketsData,
             cinemaShare,
-            currentFilter: filter 
+            currentFilter: filter,
+            fromDate,
+            toDate,
+            todayYmd
         });
 
     } catch (error) { 
@@ -451,6 +502,14 @@ router.post('/vouchers/delete/:id', async (req, res) => {
 });
 
 // [MỚI] QUẢN LÝ CÁC ĐỢT SĂN VÉ FLASH SALE (CHỦ ĐỘNG BẬT/TẮT TẠI ADMIN)
+function parseVietnamDateTime(val, fallbackMs) {
+    if (!val || !String(val).trim()) return new Date(fallbackMs);
+    const s = String(val).trim();
+    const hasTz = /(Z|[+-]\d{2}:\d{2})$/i.test(s);
+    const parsed = new Date(hasTz ? s : (s.length === 16 ? `${s}:00+07:00` : `${s}+07:00`));
+    return Number.isNaN(parsed.getTime()) ? new Date(fallbackMs) : parsed;
+}
+
 router.post('/flash-sale/add', async (req, res, next) => {
     try {
         const { title, movieId, cinema, salePrice, originalPrice, startTime, endTime, totalQuantity, voucherCode, description } = req.body;
@@ -460,8 +519,8 @@ router.post('/flash-sale/add', async (req, res, next) => {
             cinema: cinema || 'Tất cả các rạp',
             salePrice: Number(salePrice) || 19000,
             originalPrice: Number(originalPrice) || 95000,
-            startTime: startTime ? new Date(startTime) : new Date(),
-            endTime: endTime ? new Date(endTime) : new Date(Date.now() + 2 * 3600 * 1000),
+            startTime: parseVietnamDateTime(startTime, Date.now()),
+            endTime: parseVietnamDateTime(endTime, Date.now() + 2 * 3600 * 1000),
             totalQuantity: Number(totalQuantity) || 50,
             claimedQuantity: 0,
             voucherCode: (voucherCode ? voucherCode.trim() : 'FLASH19K').toUpperCase(),
@@ -506,20 +565,25 @@ router.post('/flash-sale/delete/:id', async (req, res, next) => {
 // 1. Báo cáo Doanh thu & Hiệu suất rạp (Dữ liệu thời gian thực từ MongoDB)
 router.get('/bao-cao', async (req, res) => {
     try {
+        const range = parseVnDateRange(req.query.filter || 'all', req.query.fromDate, req.query.toDate);
+        const ticketMatch = range.isFiltered ? { createdAt: { $gte: range.start, $lte: range.end } } : {};
         const [tickets, movies] = await Promise.all([
-            Ticket.find().populate('movie').lean(),
+            Ticket.find(ticketMatch).populate('movie', 'title').lean(),
             Movie.find().lean()
         ]);
 
         const totalRevenue = tickets.reduce((sum, t) => sum + getTicketRevenue(t), 0);
-        const totalFnb = tickets.reduce((sum, t) => sum + (t.comboTotal || 0), 0);
+        const totalFnb = tickets.reduce((sum, t) => {
+            const rev = getTicketRevenue(t);
+            return sum + Math.min(rev, Number(t.comboTotal) || 0);
+        }, 0);
+        const totalTicketOnly = Math.max(0, totalRevenue - totalFnb);
         const totalSeatsSold = tickets.reduce((sum, t) => sum + (t.seats && Array.isArray(t.seats) ? t.seats.length : 1), 0);
         const aov = tickets.length > 0 ? Math.round(totalRevenue / tickets.length) : 0;
         const avgSeatsPerOrder = tickets.length > 0 ? (totalSeatsSold / tickets.length).toFixed(1) : '0';
 
         const cinemaNames = ['CGV Kim Cúc Plaza', 'Starlight Nguyễn Kim', 'DCine Quy Nhơn'];
         const cinemaReports = cinemaNames.map(name => {
-            // Đếm số suất chiếu thực tế từ danh sách phim trong MongoDB
             let showCount = 0;
             movies.forEach(m => {
                 if (m.showtimes && Array.isArray(m.showtimes)) {
@@ -533,11 +597,10 @@ router.get('/bao-cao', async (req, res) => {
 
             const list = tickets.filter(t => t.cinema === name);
             const tRevenue = list.reduce((s, t) => s + getTicketRevenue(t), 0);
-            const fnbRevenue = list.reduce((s, t) => s + (t.comboTotal || 0), 0);
+            const fnbRevenue = list.reduce((s, t) => s + Math.min(getTicketRevenue(t), Number(t.comboTotal) || 0), 0);
             const ticketRevenue = Math.max(0, tRevenue - fnbRevenue);
             const ticketCount = list.reduce((s, t) => s + (t.seats && Array.isArray(t.seats) ? t.seats.length : 1), 0);
 
-            // Tỷ lệ lấp đầy tính theo số vé bán / sức chứa các suất chiếu (ước tính 70 ghế/suất)
             const roomCapacity = showCount > 0 ? showCount * 70 : (ticketCount > 0 ? ticketCount : 70);
             const occupancyRate = (ticketCount > 0 && roomCapacity > 0)
                 ? Math.min(100, Math.round((ticketCount / roomCapacity) * 100))
@@ -554,13 +617,33 @@ router.get('/bao-cao', async (req, res) => {
             };
         });
 
+        const movieRevMap = new Map();
+        tickets.forEach(t => {
+            const title = (t.movie && t.movie.title) ? t.movie.title : 'Đơn F&B / Khác';
+            const prev = movieRevMap.get(title) || { title, revenue: 0, seats: 0 };
+            prev.revenue += getTicketRevenue(t);
+            prev.seats += (t.seats && Array.isArray(t.seats) ? t.seats.length : 0);
+            movieRevMap.set(title, prev);
+        });
+        const topMovieRevenues = Array.from(movieRevMap.values())
+            .sort((a, b) => b.revenue - a.revenue)
+            .slice(0, 5);
+
         res.render('admin-baocaodoanhthu', {
             user: req.session.user,
             totalRevenue,
             totalFnb,
+            totalTicketOnly,
+            totalOrders: tickets.length,
+            totalSeatsSold,
             aov,
             avgSeatsPerOrder,
-            cinemaReports
+            cinemaReports,
+            topMovieRevenues,
+            currentFilter: range.filter,
+            fromDate: range.fromDate,
+            toDate: range.toDate,
+            todayYmd: range.todayYmd
         });
     } catch (error) {
         console.error("Lỗi Báo Cáo:", error);
@@ -576,7 +659,18 @@ router.get('/giao-dich', async (req, res) => {
             .populate('movie')
             .populate('user')
             .lean();
-        res.render('admin-quanlygiaodich', { user: req.session.user, tickets });
+        const todayYmd = getTodayVnYmd();
+        const customerSet = new Set();
+        tickets.forEach(t => {
+            customerSet.add((t.user && t.user.hoTen) ? t.user.hoTen : 'Khách vãng lai');
+        });
+        const customerNames = Array.from(customerSet).sort((a, b) => a.localeCompare(b, 'vi'));
+        res.render('admin-quanlygiaodich', {
+            user: req.session.user,
+            tickets,
+            todayYmd,
+            customerNames
+        });
     } catch (error) {
         console.error("Lỗi Giao Dịch:", error);
         res.status(500).send("Lỗi tải trang quản lý giao dịch: " + error.message);
