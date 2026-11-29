@@ -10,7 +10,7 @@
   <!-- =========================================================================
        1. THE CURATED MASTHEAD SPOTLIGHT (COMPACT POSTER HERO CAROUSEL)
        ========================================================================= -->
-  <section id="heroCarouselSection" class="bg-gradient-to-br from-[#162033] via-[#1D283E] to-[#261B26] text-[#FAF8F5] border-b border-white/10 relative overflow-hidden">
+  <section id="heroCarouselSection" class="bg-[#0E1015] text-[#FAF8F5] border-b border-white/10 relative overflow-hidden">
     <div class="max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-14 py-8 lg:py-12 relative z-10">
       <% if (heroList.length > 0) { %>
       <!-- Hero Slides Container (Khung cố định 100%, chống đổi kích cỡ khi chuyển phim) -->
@@ -73,7 +73,7 @@
                           data-trailer="<%= item.trailerUrl || '' %>"
                           data-title="<%= item.title %> (Trailer)"
                           onclick="openTrailerModal(this.dataset.trailer, this.dataset.title)" 
-                          class="btn-editorial-secondary !border-white/35 !text-white hover:!bg-white hover:!text-[#162033] text-xs !py-3 !px-5">
+                          class="btn-editorial-secondary !border-white/35 !text-white hover:!bg-white hover:!text-[#0E1015] text-xs !py-3 !px-5">
                     <span>Xem Trailer</span>
                   </button>
                 </div>
@@ -86,7 +86,7 @@
                      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMovieDetailModal('<%= item._id %>');}"
                      role="button" tabindex="0"
                      title="Bấm để xem thông tin chi tiết phim"
-                     class="cinego-hero-poster-frame cursor-pointer bg-[#162033] border border-white/20 hover:border-[#BA2D27] transition-colors shadow-2xl relative overflow-hidden w-[240px] xs:w-[270px] sm:w-[300px] aspect-[2/3] shrink-0 mx-auto">
+                     class="cinego-hero-poster-frame cursor-pointer bg-[#0E1015] border border-white/20 hover:border-[#BA2D27] transition-colors shadow-2xl relative overflow-hidden w-[240px] xs:w-[270px] sm:w-[300px] aspect-[2/3] shrink-0 mx-auto">
                   <img src="<%= item.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80' %>" 
                        alt="<%= item.title %>" 
                        class="w-full h-full object-cover object-center" 
@@ -94,11 +94,11 @@
                        fetchpriority="<%= idx === 0 ? 'high' : 'auto' %>"
                        decoding="async" />
 
-                  <div class="absolute top-3 left-3 font-['JetBrains_Mono'] text-[9px] tracking-widest text-white bg-[#162033]/85 backdrop-blur-sm px-2 py-0.5 border border-white/20">
+                  <div class="absolute top-3 left-3 font-['JetBrains_Mono'] text-[9px] tracking-widest text-white bg-black/70 backdrop-blur-sm px-2 py-0.5 border border-white/20">
                     TIÊU ĐIỂM NO. 0<%= idx + 1 %>
                   </div>
 
-                  <div class="absolute bottom-3 left-3 right-3 p-3 bg-[#162033]/90 border border-white/15 backdrop-blur-md">
+                  <div class="absolute bottom-3 left-3 right-3 p-3 bg-[#0E1015]/95 border border-white/15 backdrop-blur-md">
                     <span class="font-['JetBrains_Mono'] text-[9px] uppercase text-white/60 block mb-0.5">
                       CGV Kim Cúc • Starlight • DCine Quy Nhơn
                     </span>
@@ -118,10 +118,10 @@
       <!-- Carousel Nav Controls -->
       <div class="mt-6 pt-5 border-t border-white/15 flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <button type="button" id="btnHeroPrev" class="w-9 h-9 border border-white/25 bg-white/10 hover:bg-white hover:text-[#162033] text-white flex items-center justify-center transition-all cursor-pointer font-bold" aria-label="Phim trước">
+          <button type="button" id="btnHeroPrev" class="w-9 h-9 border border-white/25 bg-white/10 hover:bg-white hover:text-[#0E1015] text-white flex items-center justify-center transition-all cursor-pointer font-bold" aria-label="Phim trước">
             &lsaquo;
           </button>
-          <button type="button" id="btnHeroNext" class="w-9 h-9 border border-white/25 bg-white/10 hover:bg-white hover:text-[#162033] text-white flex items-center justify-center transition-all cursor-pointer font-bold" aria-label="Phim tiếp">
+          <button type="button" id="btnHeroNext" class="w-9 h-9 border border-white/25 bg-white/10 hover:bg-white hover:text-[#0E1015] text-white flex items-center justify-center transition-all cursor-pointer font-bold" aria-label="Phim tiếp">
             &rsaquo;
           </button>
           <div class="flex items-center gap-2 ml-2" id="heroDotsNav">
@@ -261,7 +261,7 @@
         <div class="space-y-2">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 <%= isLive ? 'bg-[#BA2D27] animate-pulse' : 'bg-[#A6853B]' %> text-white font-['JetBrains_Mono'] text-[10px] font-bold uppercase tracking-wider">
-              <%= isLive ? '⚡ ĐANG DIỄN RA' : '⚡ SẮP DIỄN RA' %>
+              <%= isLive ? ' ĐANG DIỄN RA' : ' SẮP DIỄN RA' %>
             </span>
             <span class="text-[#A6853B] font-['JetBrains_Mono'] text-xs font-semibold">CINEGO FLASH SALE (<%= sTime %> — <%= eTime %>)</span>
           </div>
@@ -274,7 +274,7 @@
         </div>
         <div class="shrink-0 flex items-center gap-4">
           <a href="/flash-sale" class="btn-editorial-primary text-xs !py-3.5 !px-8 font-bold !bg-[#BA2D27] hover:!bg-[#8E1F1A] transition-colors whitespace-nowrap flex items-center gap-2">
-            <span>⚡ VÀO SĂN VÉ FLASH SALE</span>
+            <span> VÀO SĂN VÉ FLASH SALE</span>
             <span>→</span>
           </a>
         </div>
