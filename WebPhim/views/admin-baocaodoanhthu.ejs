@@ -36,20 +36,24 @@
   </div>
 
   <!-- Date Filter Bar (Auto-synced to today VN) -->
-  <div class="bg-white border border-[#E5E0D5] p-3.5 flex flex-wrap items-center justify-between gap-3 font-['JetBrains_Mono'] text-xs">
-    <div class="flex flex-wrap items-center gap-1.5">
-      <a href="/admin/bao-cao?filter=today" class="px-3 py-1.5 <%= repFilter === 'today' ? 'bg-[#121316] text-white font-bold' : 'bg-[#FAF8F5] text-[#474A54] hover:text-[#121316]' %>">Hôm Nay</a>
-      <a href="/admin/bao-cao?filter=7days" class="px-3 py-1.5 <%= repFilter === '7days' ? 'bg-[#121316] text-white font-bold' : 'bg-[#FAF8F5] text-[#474A54] hover:text-[#121316]' %>">7 Ngày</a>
-      <a href="/admin/bao-cao?filter=month" class="px-3 py-1.5 <%= repFilter === 'month' ? 'bg-[#121316] text-white font-bold' : 'bg-[#FAF8F5] text-[#474A54] hover:text-[#121316]' %>">Tháng Này</a>
-      <a href="/admin/bao-cao?filter=all" class="px-3 py-1.5 <%= repFilter === 'all' ? 'bg-[#121316] text-white font-bold' : 'bg-[#FAF8F5] text-[#474A54] hover:text-[#121316]' %>">Toàn Thời Gian</a>
+  <div class="bg-white border border-[#E5E0D5] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 font-['JetBrains_Mono'] text-xs shadow-xs">
+    <div class="inline-flex flex-wrap items-center gap-1 bg-[#FAF8F5] p-1 border border-[#E5E0D5]">
+      <a href="/admin/bao-cao?filter=today" class="h-8 px-3.5 inline-flex items-center transition-colors <%= repFilter === 'today' ? 'bg-[#121316] text-white font-bold' : 'text-[#474A54] hover:text-[#121316]' %>">Hôm Nay</a>
+      <a href="/admin/bao-cao?filter=7days" class="h-8 px-3.5 inline-flex items-center transition-colors <%= repFilter === '7days' ? 'bg-[#121316] text-white font-bold' : 'text-[#474A54] hover:text-[#121316]' %>">7 Ngày</a>
+      <a href="/admin/bao-cao?filter=month" class="h-8 px-3.5 inline-flex items-center transition-colors <%= repFilter === 'month' ? 'bg-[#121316] text-white font-bold' : 'text-[#474A54] hover:text-[#121316]' %>">Tháng Này</a>
+      <a href="/admin/bao-cao?filter=all" class="h-8 px-3.5 inline-flex items-center transition-colors <%= repFilter === 'all' ? 'bg-[#121316] text-white font-bold' : 'text-[#474A54] hover:text-[#121316]' %>">Toàn Thời Gian</a>
     </div>
 
     <form action="/admin/bao-cao" method="GET" class="flex flex-wrap items-center gap-2">
-      <span class="text-[11px] text-[#7A7E8B]">Từ:</span>
-      <input type="date" name="fromDate" value="<%= repFrom %>" max="<%= repToday %>" class="px-2.5 py-1.5 text-[11px] bg-[#FAF8F5] border border-[#E5E0D5] text-[#121316]" />
-      <span class="text-[11px] text-[#7A7E8B]">Đến:</span>
-      <input type="date" name="toDate" value="<%= repTo %>" max="<%= repToday %>" class="px-2.5 py-1.5 text-[11px] bg-[#FAF8F5] border border-[#E5E0D5] text-[#121316]" />
-      <button type="submit" class="px-3.5 py-1.5 bg-[#BA2D27] hover:bg-[#8E1F1A] text-white font-bold text-[11px] cursor-pointer">Xem Báo Cáo</button>
+      <div class="flex items-center gap-2 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 h-9">
+        <span class="text-[11px] text-[#7A7E8B] font-semibold">Từ</span>
+        <input type="date" name="fromDate" value="<%= repFrom %>" max="<%= repToday %>" class="bg-transparent text-xs text-[#121316] font-medium focus:outline-none" />
+      </div>
+      <div class="flex items-center gap-2 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 h-9">
+        <span class="text-[11px] text-[#7A7E8B] font-semibold">Đến</span>
+        <input type="date" name="toDate" value="<%= repTo %>" max="<%= repToday %>" class="bg-transparent text-xs text-[#121316] font-medium focus:outline-none" />
+      </div>
+      <button type="submit" class="h-9 px-5 bg-[#BA2D27] hover:bg-[#8E1F1A] text-white font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer">Xem Báo Cáo</button>
     </form>
   </div>
 

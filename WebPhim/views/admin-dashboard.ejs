@@ -11,36 +11,42 @@
     const dashTo = (typeof toDate !== 'undefined' && toDate) ? toDate : '';
   %>
   <!-- DASHBOARD TOP HEADER & TIME FILTER -->
-  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#E5E0D5]">
-    <div>
+  <div class="space-y-3 pb-4 border-b border-[#E5E0D5]">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <h1 class="font-['Plus_Jakarta_Sans'] text-xl sm:text-2xl font-extrabold text-[#121316]">
         Tổng Quan Hoạt Động &amp; Doanh Thu
       </h1>
+      <span class="text-[11px] font-['JetBrains_Mono'] text-[#7A7E8B]">Hôm nay: <strong class="text-[#121316]"><%= dashToday %></strong></span>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="bg-white border border-[#E5E0D5] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 font-['JetBrains_Mono'] text-xs shadow-xs">
       <!-- Time Filter Pills -->
-      <div class="flex items-center gap-1 bg-white p-1 border border-[#E5E0D5] text-xs font-['JetBrains_Mono'] shadow-sm">
-        <a href="/admin?filter=today" class="px-3 py-1 transition-all rounded-sm <%= (typeof currentFilter !== 'undefined' && currentFilter === 'today') ? 'bg-[#121316] text-white font-bold' : 'text-[#7A7E8B] hover:text-[#121316]' %>">
+      <div class="inline-flex flex-wrap items-center gap-1 bg-[#FAF8F5] p-1 border border-[#E5E0D5]">
+        <a href="/admin?filter=today" class="h-8 px-3.5 inline-flex items-center transition-colors <%= (typeof currentFilter !== 'undefined' && currentFilter === 'today') ? 'bg-[#121316] text-white font-bold' : 'text-[#474A54] hover:text-[#121316]' %>">
           Hôm Nay
         </a>
-        <a href="/admin?filter=7days" class="px-3 py-1 transition-all rounded-sm <%= (typeof currentFilter !== 'undefined' && currentFilter === '7days') ? 'bg-[#121316] text-white font-bold' : 'text-[#7A7E8B] hover:text-[#121316]' %>">
+        <a href="/admin?filter=7days" class="h-8 px-3.5 inline-flex items-center transition-colors <%= (typeof currentFilter !== 'undefined' && currentFilter === '7days') ? 'bg-[#121316] text-white font-bold' : 'text-[#474A54] hover:text-[#121316]' %>">
           7 Ngày
         </a>
-        <a href="/admin?filter=month" class="px-3 py-1 transition-all rounded-sm <%= (typeof currentFilter !== 'undefined' && currentFilter === 'month') ? 'bg-[#121316] text-white font-bold' : 'text-[#7A7E8B] hover:text-[#121316]' %>">
+        <a href="/admin?filter=month" class="h-8 px-3.5 inline-flex items-center transition-colors <%= (typeof currentFilter !== 'undefined' && currentFilter === 'month') ? 'bg-[#121316] text-white font-bold' : 'text-[#474A54] hover:text-[#121316]' %>">
           Tháng Này
         </a>
-        <a href="/admin?filter=all" class="px-3 py-1 transition-all rounded-sm <%= (typeof currentFilter === 'undefined' || currentFilter === 'all') ? 'bg-[#121316] text-white font-bold' : 'text-[#7A7E8B] hover:text-[#121316]' %>">
+        <a href="/admin?filter=all" class="h-8 px-3.5 inline-flex items-center transition-colors <%= (typeof currentFilter === 'undefined' || currentFilter === 'all') ? 'bg-[#121316] text-white font-bold' : 'text-[#474A54] hover:text-[#121316]' %>">
           Toàn Thời Gian
         </a>
       </div>
 
       <!-- Custom Date Range Picker -->
-      <form action="/admin" method="GET" class="flex items-center gap-1.5 bg-white p-1 border border-[#E5E0D5] text-xs font-['JetBrains_Mono'] shadow-sm">
-        <input type="date" name="fromDate" value="<%= dashFrom %>" max="<%= dashToday %>" class="px-2 py-1 text-[11px] bg-[#FAF8F5] border border-[#E5E0D5] text-[#121316]" title="Từ ngày" />
-        <span class="text-[#7A7E8B]">–</span>
-        <input type="date" name="toDate" value="<%= dashTo %>" max="<%= dashToday %>" class="px-2 py-1 text-[11px] bg-[#FAF8F5] border border-[#E5E0D5] text-[#121316]" title="Đến ngày" />
-        <button type="submit" class="px-2.5 py-1 bg-[#BA2D27] hover:bg-[#8E1F1A] text-white font-bold text-[11px] cursor-pointer">Lọc</button>
+      <form action="/admin" method="GET" class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-2 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 h-9">
+          <span class="text-[11px] text-[#7A7E8B] font-semibold">Từ</span>
+          <input type="date" name="fromDate" value="<%= dashFrom %>" max="<%= dashToday %>" class="bg-transparent text-xs text-[#121316] font-medium focus:outline-none" />
+        </div>
+        <div class="flex items-center gap-2 bg-[#FAF8F5] border border-[#E5E0D5] px-2.5 h-9">
+          <span class="text-[11px] text-[#7A7E8B] font-semibold">Đến</span>
+          <input type="date" name="toDate" value="<%= dashTo %>" max="<%= dashToday %>" class="bg-transparent text-xs text-[#121316] font-medium focus:outline-none" />
+        </div>
+        <button type="submit" class="h-9 px-5 bg-[#BA2D27] hover:bg-[#8E1F1A] text-white font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer">Áp Dụng</button>
       </form>
     </div>
   </div>

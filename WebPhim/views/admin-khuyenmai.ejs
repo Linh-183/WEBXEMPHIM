@@ -118,7 +118,7 @@
             <label class="flex items-center gap-2 cursor-pointer select-none">
               <input type="checkbox" name="isFlashSale" value="true" id="checkFlashSale" onchange="toggleFlashSaleFields()" class="w-4 h-4 text-[#BA2D27] rounded focus:ring-0 cursor-pointer" />
               <span class="font-['JetBrains_Mono'] text-xs font-bold text-[#BA2D27] uppercase tracking-wider flex items-center gap-1">
-                <span>⚡ Đặt làm Voucher Khung Giờ Flash Sale</span>
+                <span>Đặt làm Voucher Khung Giờ Flash Sale</span>
               </span>
             </label>
             <p class="text-[10.5px] text-[#7A7E8B] leading-relaxed">
@@ -194,7 +194,7 @@
                      fsStatus = 'ĐÃ KẾT THÚC';
                      fsBadgeClass = 'bg-gray-300 text-gray-700';
                    } else {
-                     fsStatus = '⚡ ĐANG FLASH SALE';
+                     fsStatus = 'ĐANG FLASH SALE';
                      fsBadgeClass = 'bg-[#BA2D27] text-white animate-pulse';
                    }
                  }
@@ -227,7 +227,7 @@
                     <!-- FLASH SALE INFO BOX -->
                     <div class="p-2.5 bg-amber-50/60 border border-amber-200/80 text-[11px] font-['JetBrains_Mono'] text-[#121316] space-y-1">
                       <div class="flex items-center justify-between">
-                        <span class="text-[#BA2D27] font-bold">⚡ KHUNG GIỜ:</span>
+                        <span class="text-[#BA2D27] font-bold">KHUNG GIỜ:</span>
                         <span class="font-bold">
                           <%= v.flashStartTime ? new Date(v.flashStartTime).toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit'}) : 'Chưa đặt' %> 
                           
@@ -389,7 +389,7 @@
                     <span class="font-bold text-sm text-[#121316]"><%= fs.title %></span>
                     <% if (isOngoing) { %>
                       <span class="px-2 py-0.5 bg-[#BA2D27] text-white text-[9px] font-['JetBrains_Mono'] font-bold uppercase animate-pulse">
-                        ⚡ Đang Diễn Ra
+                        Đang Diễn Ra
                       </span>
                     <% } else if (isUpcoming) { %>
                       <span class="px-2 py-0.5 bg-[#A6853B] text-white text-[9px] font-['JetBrains_Mono'] font-bold uppercase">
