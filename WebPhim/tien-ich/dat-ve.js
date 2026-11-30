@@ -72,8 +72,24 @@ function calculateCombosTotal(comboDetails, combosFromDb) {
     return total;
 }
 
-function computeVoucherDiscount(voucher, baseTotal) {
+function computeVoucherDiscount(voucher, baseTotal, seatTotal) {
     if (!voucher || baseTotal <= 0) return 0;
+
+    const isFlash = Boolean(
+        voucher.isFlashSale ||
+        voucher.code === 'FLASH19K' ||
+        (typeof voucher.code === 'string' && voucher.code.toUpperCase().startsWith('FLASH'))
+    );
+
+    if (isFlash) {
+        const sTotal = typeof seatTotal === 'number' && seatTotal > 0 ? seatTotal : baseTotal;
+        const targetPrice = Number(voucher.salePrice) || 19000;
+        if (sTotal > targetPrice) {
+            return Math.min(sTotal - targetPrice, baseTotal);
+        }
+        return 0;
+    }
+
     let discount = 0;
     if (voucher.discountType === 'fixed') {
         discount = Number(voucher.discountValue) || 0;

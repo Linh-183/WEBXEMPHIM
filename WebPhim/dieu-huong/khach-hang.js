@@ -540,10 +540,42 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
         if (voucherCode && voucherCode.trim()) {
             const upperCode = voucherCode.trim().toUpperCase();
             let v = await Voucher.findOne({ code: upperCode });
+            let isFS = Boolean(v && (v.isFlashSale || upperCode === 'FLASH19K' || upperCode.startsWith('FLASH')));
             if (!v) {
-                if (upperCode === 'CINEGO50K') v = { code: 'CINEGO50K', discountType: 'fixed', discountValue: 50000, minOrderValue: 0, applicableTo: 'all' };
+                const fs = await FlashSale.findOne({ voucherCode: upperCode });
+                if (fs) {
+                    isFS = true;
+                    v = {
+                        code: fs.voucherCode,
+                        title: fs.title,
+                        discountType: 'fixed',
+                        discountValue: Math.max(0, (fs.originalPrice || 95000) - (fs.salePrice || 19000)),
+                        salePrice: fs.salePrice || 19000,
+                        minOrderValue: 0,
+                        isFlashSale: true,
+                        applicableTo: 'movie'
+                    };
+                } else if (upperCode === 'FLASH19K' || upperCode.startsWith('FLASH')) {
+                    isFS = true;
+                    v = {
+                        code: upperCode,
+                        title: 'Vé Xem Phim Flash Sale 19.000đ',
+                        discountType: 'fixed',
+                        discountValue: 76000,
+                        salePrice: 19000,
+                        minOrderValue: 0,
+                        isFlashSale: true,
+                        applicableTo: 'movie'
+                    };
+                } else if (upperCode === 'CINEGO50K') v = { code: 'CINEGO50K', discountType: 'fixed', discountValue: 50000, minOrderValue: 0, applicableTo: 'all' };
                 else if (upperCode === 'CHAOBANMOI') v = { code: 'CHAOBANMOI', discountType: 'fixed', discountValue: 20000, minOrderValue: 0, applicableTo: 'all' };
                 else if (upperCode === 'VIP20') v = { code: 'VIP20', discountType: 'percentage', discountValue: 20, minOrderValue: 0, applicableTo: 'all' };
+            }
+            if (v && (v.isFlashSale || upperCode === 'FLASH19K' || upperCode.startsWith('FLASH'))) {
+                isFS = true;
+                v.isFlashSale = true;
+                v.minOrderValue = 0;
+                v.applicableTo = 'movie';
             }
             const hasUsed = (userInDb && Array.isArray(userInDb.usedVouchers) && userInDb.usedVouchers.includes(upperCode))
                 || await Ticket.exists({ user: req.session.user._id, voucherCode: upperCode });
@@ -561,16 +593,16 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
                 await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Mã voucher ${upperCode} chỉ dành riêng cho Bắp Nước & Đồ Ăn, không áp dụng cho vé xem phim!`)}`);
             }
-            if (v.expiryDate && new Date(v.expiryDate) < new Date()) {
+            if (v.expiryDate && new Date(v.expiryDate) < new Date() && !isFS) {
                 await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Mã voucher ${upperCode} đã hết hạn sử dụng!`)}`);
             }
-            if (expectedBaseTotal < (v.minOrderValue || 0)) {
+            if (!isFS && expectedBaseTotal < (v.minOrderValue || 0)) {
                 await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Đơn hàng tối thiểu để áp dụng mã ${upperCode} là ${v.minOrderValue.toLocaleString('vi-VN')}đ`)}`);
             }
 
-            appliedDiscount = computeVoucherDiscount(v, expectedBaseTotal);
+            appliedDiscount = computeVoucherDiscount(v, expectedBaseTotal, calculatedSeatPrice);
             validVoucherCode = upperCode;
             if (v._id) {
                 voucherToRemoveId = v._id;
@@ -789,19 +821,28 @@ router.post('/api/nhan-flash-voucher', async (req, res) => {
                 return res.json({ success: false, message: 'Rất tiếc! Số lượng vé trong khung giờ Flash Sale này đã được săn hết.' });
             }
 
-            // Tự động tạo voucher trong bảng Voucher nếu chưa có
+            // Tự động tạo hoặc đồng bộ voucher Flash Sale trong bảng Voucher nếu chưa có
             targetVoucher = await Voucher.findOne({ code: sale.voucherCode });
             if (!targetVoucher) {
                 targetVoucher = await Voucher.create({
                     code: sale.voucherCode,
-                    title: sale.title,
+                    title: sale.title || 'Vé Xem Phim Flash Sale 19.000đ',
                     discountType: 'fixed',
-                    discountValue: sale.originalPrice - sale.salePrice,
-                    minOrderValue: sale.originalPrice,
-                    maxDiscountValue: sale.originalPrice - sale.salePrice,
+                    discountValue: Math.max(0, (sale.originalPrice || 95000) - (sale.salePrice || 19000)),
+                    minOrderValue: 0,
+                    maxDiscountValue: 0,
                     expiryDate: sale.endTime,
-                    applicableTo: 'all'
+                    applicableTo: 'movie',
+                    isFlashSale: true
                 });
+            } else {
+                targetVoucher.minOrderValue = 0;
+                targetVoucher.isFlashSale = true;
+                targetVoucher.applicableTo = 'movie';
+                if (!targetVoucher.expiryDate || new Date(targetVoucher.expiryDate) < new Date(sale.endTime)) {
+                    targetVoucher.expiryDate = sale.endTime;
+                }
+                await targetVoucher.save();
             }
 
             // Kiểm tra xem người dùng đã lưu mã này chưa
@@ -833,6 +874,9 @@ router.post('/api/nhan-flash-voucher', async (req, res) => {
             if (!targetVoucher || !targetVoucher.isFlashSale) {
                 return res.json({ success: false, message: 'Không tìm thấy chiến dịch Flash Sale tương ứng.' });
             }
+            targetVoucher.minOrderValue = 0;
+            targetVoucher.applicableTo = 'movie';
+            await targetVoucher.save().catch(() => {});
 
             if (targetVoucher.flashStartTime && now < targetVoucher.flashStartTime) {
                 return res.json({ success: false, message: 'Khung giờ Flash Sale của voucher này chưa bắt đầu.' });
@@ -904,8 +948,34 @@ router.post('/api/kiem-tra-voucher', async (req, res) => {
         if (!upperCode) return res.json({ success: false, message: "Vui lòng nhập mã voucher!" });
 
         let v = await Voucher.findOne({ code: upperCode });
+        let isFS = Boolean(v && (v.isFlashSale || upperCode === 'FLASH19K' || upperCode.startsWith('FLASH')));
         if (!v) {
-            if (upperCode === 'CINEGO50K') {
+            const fs = await FlashSale.findOne({ voucherCode: upperCode });
+            if (fs) {
+                isFS = true;
+                v = {
+                    code: fs.voucherCode,
+                    title: fs.title,
+                    discountType: 'fixed',
+                    discountValue: Math.max(0, (fs.originalPrice || 95000) - (fs.salePrice || 19000)),
+                    salePrice: fs.salePrice || 19000,
+                    minOrderValue: 0,
+                    isFlashSale: true,
+                    applicableTo: 'movie'
+                };
+            } else if (upperCode === 'FLASH19K' || upperCode.startsWith('FLASH')) {
+                isFS = true;
+                v = {
+                    code: upperCode,
+                    title: 'Vé Xem Phim Flash Sale 19.000đ',
+                    discountType: 'fixed',
+                    discountValue: 76000,
+                    salePrice: 19000,
+                    minOrderValue: 0,
+                    isFlashSale: true,
+                    applicableTo: 'movie'
+                };
+            } else if (upperCode === 'CINEGO50K') {
                 v = { code: 'CINEGO50K', title: 'Voucher CineGo 50.000đ', discountType: 'fixed', discountValue: 50000, minOrderValue: 0, applicableTo: 'all' };
             } else if (upperCode === 'CHAOBANMOI') {
                 v = { code: 'CHAOBANMOI', title: 'Ưu đãi Chào Bạn Mới 20.000đ', discountType: 'fixed', discountValue: 20000, minOrderValue: 0, applicableTo: 'all' };
@@ -915,7 +985,16 @@ router.post('/api/kiem-tra-voucher', async (req, res) => {
                 return res.json({ success: false, message: "Mã voucher không tồn tại!" });
             }
         }
-        if (v.expiryDate && new Date(v.expiryDate) < new Date()) return res.json({ success: false, message: "Mã voucher này đã hết hạn sử dụng!" });
+
+        if (isFS) {
+            v.isFlashSale = true;
+            v.minOrderValue = 0;
+            v.applicableTo = 'movie';
+        }
+
+        if (v.expiryDate && new Date(v.expiryDate) < new Date() && !isFS) {
+            return res.json({ success: false, message: "Mã voucher này đã hết hạn sử dụng!" });
+        }
         
         // Phân biệt voucher dành riêng cho Vé Xem Phim hoặc Bắp Nước
         const curType = orderType || 'movie';
@@ -940,18 +1019,25 @@ router.post('/api/kiem-tra-voucher', async (req, res) => {
         }
 
         const totalNum = Number(currentTotal) || 0;
-        if (totalNum < (v.minOrderValue || 0)) {
+        const seatTotalNum = typeof req.body.seatTotal === 'number' ? Number(req.body.seatTotal) : totalNum;
+        if (!isFS && totalNum < (v.minOrderValue || 0)) {
             return res.json({ success: false, message: `Đơn tối thiểu để áp dụng mã này là ${v.minOrderValue.toLocaleString('vi-VN')}đ` });
         }
+
+        const calculatedDiscount = computeVoucherDiscount(v, totalNum, seatTotalNum);
 
         res.json({ 
             success: true, 
             code: v.code,
             applicableTo: v.applicableTo || 'all',
-            discountType: v.discountType, 
-            discountValue: v.discountValue, 
+            discountType: isFS ? 'fixed' : v.discountType, 
+            discountValue: calculatedDiscount, 
+            isFlashSale: isFS,
+            salePrice: Number(v.salePrice) || 19000,
             maxDiscountValue: v.maxDiscountValue || 0, 
-            message: `Áp dụng mã ${v.code} (${v.applicableTo === 'concession' ? 'Bắp Nước' : (v.applicableTo === 'movie' ? 'Vé Phim' : 'Tất Cả')}) thành công!` 
+            message: isFS 
+                ? `Áp dụng mã Flash Sale ${v.code} thành công! Vé xem phim giảm chỉ còn 19.000đ.` 
+                : `Áp dụng mã ${v.code} (${v.applicableTo === 'concession' ? 'Bắp Nước' : (v.applicableTo === 'movie' ? 'Vé Phim' : 'Tất Cả')}) thành công!` 
         });
     } catch (error) { 
         res.status(500).json({ success: false, message: "Lỗi hệ thống khi kiểm tra voucher" }); 
@@ -1966,6 +2052,13 @@ router.post('/dat-lai-mat-khau', async (req, res) => {
         if (!pwCheck.valid) return renderPwErr(pwCheck.message);
         if (newPassword !== confirmPassword) return renderPwErr('Mật khẩu mới và xác nhận mật khẩu không khớp!');
 
+        if (user.matKhau) {
+            const isSame = await bcrypt.compare(newPassword, user.matKhau);
+            if (isSame) {
+                return renderPwErr('Mật khẩu mới không được trùng với mật khẩu trước đó. Vui lòng chọn mật khẩu khác!');
+            }
+        }
+
         user.matKhau = await bcrypt.hash(newPassword, 10);
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
@@ -2045,6 +2138,17 @@ router.post('/dat-lai-mat-khau/:token', async (req, res) => {
                 error: 'Mật khẩu mới và xác nhận mật khẩu không khớp!',
                 title: 'Thiết Lập Mật Khẩu Mới — CineGo'
             });
+        }
+
+        if (user.matKhau) {
+            const isSame = await bcrypt.compare(newPassword, user.matKhau);
+            if (isSame) {
+                return res.render('trangdatlaimk', {
+                    token: req.params.token,
+                    error: 'Mật khẩu mới không được trùng với mật khẩu trước đó. Vui lòng chọn mật khẩu khác!',
+                    title: 'Thiết Lập Mật Khẩu Mới — CineGo'
+                });
+            }
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);

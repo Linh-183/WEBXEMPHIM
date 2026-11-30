@@ -3,6 +3,15 @@
 <%
   const defaultSystemVouchers = [
     {
+      code: 'FLASH19K',
+      title: 'Săn vé xem phim đồng giá 19.000đ Flash Sale',
+      discountType: 'fixed',
+      discountValue: 76000,
+      salePrice: 19000,
+      minOrderValue: 0,
+      isFlashSale: true
+    },
+    {
       code: 'CINEGO50K',
       title: 'Giảm 50.000đ cho đơn đặt vé xem phim',
       discountType: 'fixed',
@@ -297,8 +306,9 @@
 
                 <div class="grid grid-cols-1 gap-2 max-h-[220px] overflow-y-auto pr-1" id="availableVouchersContainer">
                   <% availableVouchers.forEach(function(v) { 
+                      const isFS = Boolean(v.isFlashSale || (v.code && (v.code === 'FLASH19K' || v.code.toUpperCase().startsWith('FLASH'))));
                       const isPercent = (v.discountType === 'percentage' || v.discountType === 'percent');
-                      const discText = isPercent ? ('-' + v.discountValue + '%') : ('-' + Number(v.discountValue).toLocaleString('vi-VN') + 'đ');
+                      const discText = isFS ? 'Đồng Giá 19K' : (isPercent ? ('-' + v.discountValue + '%') : ('-' + Number(v.discountValue).toLocaleString('vi-VN') + 'đ'));
                   %>
                     <div class="voucher-card-item p-3 bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#E5E0D5] hover:border-[#BA2D27]/60 transition-all cursor-pointer flex items-center justify-between gap-3 select-none group"
                          onclick="fillAndApplyVoucher('<%= v.code %>')"
@@ -311,8 +321,10 @@
                           </span>
                         </div>
                         <div class="text-xs text-[#474A54] truncate mt-1"><%= v.title || 'Ưu đãi đặt vé xem phim' %></div>
-                        <% if (v.minOrderValue && v.minOrderValue > 0) { %>
+                        <% if (!isFS && v.minOrderValue && v.minOrderValue > 0) { %>
                           <div class="text-[10px] text-[#7A7E8B] mt-0.5">Đơn tối thiểu: <%= Number(v.minOrderValue).toLocaleString('vi-VN') %>đ</div>
+                        <% } else if (isFS) { %>
+                          <div class="text-[10px] text-[#BA2D27] font-bold mt-0.5">Vé xem phim giảm còn 19.000đ</div>
                         <% } %>
                       </div>
                       <button type="button" class="btn-voucher-action px-3 py-1.5 bg-white group-hover:bg-[#BA2D27] group-hover:text-white border border-[#E5E0D5] group-hover:border-[#BA2D27] text-[#121316] text-xs font-bold transition-colors shrink-0 shadow-2xs">
@@ -766,10 +778,12 @@
     }
 
     try {
+      const comboTotalVal = <%= typeof comboTotal !== 'undefined' ? Number(comboTotal) : 0 %>;
+      const seatTotalVal = Math.max(0, baseTotal - comboTotalVal);
       const res = await fetch('/api/kiem-tra-voucher', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, currentTotal: baseTotal, orderType: 'movie' })
+        body: JSON.stringify({ code, currentTotal: baseTotal, seatTotal: seatTotalVal, orderType: 'movie' })
       });
       const data = await res.json();
 
@@ -779,7 +793,10 @@
         feedback.innerText = '✓ ' + (data.message || 'Áp dụng mã ưu đãi thành công!');
 
         let discount = 0;
-        if (data.discountType === 'fixed') {
+        if (data.isFlashSale || (data.code && (data.code === 'FLASH19K' || data.code.startsWith('FLASH')))) {
+          const targetPrice = Number(data.salePrice) || 19000;
+          discount = Math.max(0, seatTotalVal - targetPrice);
+        } else if (data.discountType === 'fixed') {
           discount = data.discountValue;
         } else if (data.discountType === 'percentage' || data.discountType === 'percent') {
           discount = Math.round((baseTotal * data.discountValue) / 100);

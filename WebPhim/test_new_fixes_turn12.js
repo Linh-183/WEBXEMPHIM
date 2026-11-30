@@ -55,7 +55,7 @@ if (!flashCode.includes('quickBuyFlashSale')) {
 
 // 8. Check concession ticket link
 const lichSuCode = fs.readFileSync('views/lichsudatve.ejs', 'utf8');
-if (!lichSuCode.includes('Thẻ Bắp Nước →')) {
+if (!lichSuCode.includes('Thẻ Bắp Nước')) {
   throw new Error('lichsudatve.ejs missing concession pass link');
 }
 

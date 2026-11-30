@@ -211,6 +211,8 @@ const connectDB = async () => {
         console.log('✅ KẾT NỐI MONGODB THÀNH CÔNG!');
         // Tự động phân loại toàn bộ voucher đổi bằng điểm thưởng cá nhân (không xuất hiện trên thanh toán chung)
         Voucher.updateMany({ code: { $regex: /^(CINEGO50K-|CINEGO100K-)/i } }, { $set: { isReward: true } }).catch(() => {});
+        // Đồng bộ voucher Flash Sale: bỏ ràng buộc đơn tối thiểu để áp dụng được cho mọi vé phim 19k
+        Voucher.updateMany({ $or: [{ code: 'FLASH19K' }, { code: /^FLASH/i }, { isFlashSale: true }] }, { $set: { minOrderValue: 0, isFlashSale: true, applicableTo: 'movie' } }).catch(() => {});
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         Movie.updateMany({ status: 'SapChieu', releaseDate: { $lte: today } }, { $set: { status: 'DangChieu' } }).catch(() => {});
