@@ -969,12 +969,12 @@
   async function refreshSeatsView() {
     if (!selectedTime) return;
     try {
-      const url = `/api/ghe-da-dat?movieId=${encodeURIComponent(currentMovieId)}&cinema=${encodeURIComponent(selectedCinema)}&showDate=${encodeURIComponent(selectedDate)}&showTime=${encodeURIComponent(selectedTime)}`;
-      const res = await fetch(url);
+      const url = `/api/ghe-da-dat?movieId=${encodeURIComponent(currentMovieId)}&cinema=${encodeURIComponent(selectedCinema)}&showDate=${encodeURIComponent(selectedDate)}&showTime=${encodeURIComponent(selectedTime)}&_t=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
       const data = await res.json();
       
       const soldList = data.bookedSeats || [];
-      const heldList = data.heldSeats || [];
+      const heldList = data.tempLocked || data.heldSeats || [];
 
       document.querySelectorAll('.seat-unit').forEach(el => {
         const code = el.getAttribute('data-seat');
@@ -1010,6 +1010,8 @@
     setupSeatInteractions();
     renderTimeOptions();
     updateBottomSummary();
+    setInterval(refreshSeatsView, 10000);
+    window.addEventListener('pageshow', refreshSeatsView);
 
     // Ràng buộc bảo vệ: Bắt buộc đăng nhập khi bấm xác nhận thanh toán vé & bắp nước
     const isUserLoggedIn = <%= (typeof user !== 'undefined' && user && user._id) ? 'true' : 'false' %>;

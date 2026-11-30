@@ -813,10 +813,17 @@ router.get('/flash-sale', async (req, res) => {
             });
         });
 
+        const userVoucherInfo = (req.session.user && req.session.user._id)
+            ? await getAvailableMovieVouchersForUser(req.session.user._id)
+            : { savedVouchers: [], usedVoucherCodes: [] };
+        const savedVoucherCodes = (userVoucherInfo.savedVouchers || []).map(v => String(v.code || '').trim().toUpperCase()).filter(Boolean);
+
         res.render('trangflashsale', {
             user: req.session.user || null,
             activeSales,
             upcomingSales,
+            savedVoucherCodes,
+            usedVoucherCodes: userVoucherInfo.usedVoucherCodes || [],
             title: 'Khung Giờ Vàng Flash Sale — CineGo'
         });
     } catch (err) {
@@ -890,7 +897,16 @@ router.post('/api/nhan-flash-voucher', async (req, res) => {
                 await targetVoucher.save();
             }
 
-            // Kiểm tra xem người dùng đã lưu mã này chưa
+            // Kiểm tra xem người dùng đã sử dụng hoặc đã lưu mã này chưa (1 tài khoản chỉ 1 lần/đợt)
+            const upperTargetCode = targetVoucher.code.trim().toUpperCase();
+            const alreadyUsed = (Array.isArray(user.usedVouchers) && user.usedVouchers.includes(upperTargetCode))
+                || await Ticket.exists({ user: user._id, voucherCode: upperTargetCode });
+            if (alreadyUsed) {
+                return res.json({
+                    success: false,
+                    message: `Bạn đã sử dụng mã ${upperTargetCode} trong đợt Flash Sale này rồi! Mỗi tài khoản chỉ được lưu và dùng 1 lần.`
+                });
+            }
             if (user.vouchers.some(vId => vId.toString() === targetVoucher._id.toString())) {
                 return res.json({
                     success: false,
@@ -934,7 +950,16 @@ router.post('/api/nhan-flash-voucher', async (req, res) => {
                 return res.json({ success: false, message: 'Rất tiếc! Số lượng voucher Flash Sale trong khung giờ đã được lưu hết.' });
             }
 
-            // Kiểm tra xem người dùng đã lưu mã này chưa
+            // Kiểm tra xem người dùng đã sử dụng hoặc đã lưu mã này chưa (1 tài khoản chỉ 1 lần/đợt)
+            const upperTargetCode = targetVoucher.code.trim().toUpperCase();
+            const alreadyUsed = (Array.isArray(user.usedVouchers) && user.usedVouchers.includes(upperTargetCode))
+                || await Ticket.exists({ user: user._id, voucherCode: upperTargetCode });
+            if (alreadyUsed) {
+                return res.json({
+                    success: false,
+                    message: `Bạn đã sử dụng mã ${upperTargetCode} trong đợt Flash Sale này rồi! Mỗi tài khoản chỉ được lưu và dùng 1 lần.`
+                });
+            }
             if (user.vouchers.some(vId => vId.toString() === targetVoucher._id.toString())) {
                 return res.json({
                     success: false,
@@ -1184,6 +1209,13 @@ router.post('/api/luu-voucher', async (req, res) => {
         }
 
         if (!user.vouchers) user.vouchers = [];
+
+        const upperVoucherCode = voucher.code.trim().toUpperCase();
+        const alreadyUsed = (Array.isArray(user.usedVouchers) && user.usedVouchers.includes(upperVoucherCode))
+            || await Ticket.exists({ user: user._id, voucherCode: upperVoucherCode });
+        if (alreadyUsed) {
+            return res.json({ success: false, message: `Bạn đã sử dụng mã ${upperVoucherCode} rồi! Mỗi tài khoản chỉ được lưu và dùng 1 lần.` });
+        }
 
         // Kiểm tra xem đã lưu voucher này chưa
         const isAlreadySaved = user.vouchers.some(vId => vId.toString() === voucher._id.toString());

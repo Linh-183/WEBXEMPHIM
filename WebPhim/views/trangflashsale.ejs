@@ -82,18 +82,35 @@
                   <a href="/dang-ky" class="btn-editorial-secondary text-xs !py-3 !px-5 font-['JetBrains_Mono'] font-bold">
                     Đăng Ký Tài Khoản
                   </a>
-                <% } else { %>
-                  <button type="button" 
-                          onclick="quickBuyFlashSale('<%= sale._id %>', '<%= sale.voucherCode %>', '<%= (sale.movie && sale.movie._id) ? sale.movie._id : '' %>')" 
-                          class="btn-editorial-primary text-xs !py-3 !px-6 font-bold !bg-[#BA2D27] text-white flex items-center gap-2 shadow-md hover:!bg-[#9B241F]">
-                    <span>⚡</span>
-                    <span>THÊM VÀO GIỎ & MUA VÉ NHANH</span>
-                  </button>
-                  <button type="button" 
-                          onclick="claimFlashVoucher('<%= sale._id %>', '<%= sale.voucherCode %>')" 
-                          class="btn-editorial-secondary text-xs !py-3 !px-5 font-['JetBrains_Mono'] font-bold">
-                    Lưu Mã (<%= (sale.salePrice / 1000) %>K) Vào Ví
-                  </button>
+                <% } else { 
+                    const sCodeUpper = String(sale.voucherCode || '').trim().toUpperCase();
+                    const isUsedByUser = (typeof usedVoucherCodes !== 'undefined' && Array.isArray(usedVoucherCodes) && usedVoucherCodes.includes(sCodeUpper));
+                    const isSavedByUser = (typeof savedVoucherCodes !== 'undefined' && Array.isArray(savedVoucherCodes) && savedVoucherCodes.includes(sCodeUpper));
+                %>
+                  <% if (isUsedByUser) { %>
+                    <span class="px-5 py-3 bg-[#F3EFE6] border border-[#E5E0D5] text-[#7A7E8B] text-xs font-['JetBrains_Mono'] font-bold cursor-not-allowed">
+                      ✓ ĐÃ SỬ DỤNG MÃ ĐỢT NÀY
+                    </span>
+                  <% } else if (isSavedByUser) { %>
+                    <a href="<%= (sale.movie && sale.movie._id) ? '/dat-ve/' + sale.movie._id + '?flashVoucher=' + sale.voucherCode : '/phim?flashVoucher=' + sale.voucherCode %>" 
+                       class="btn-editorial-primary text-xs !py-3 !px-6 font-bold !bg-[#BA2D27] text-white flex items-center gap-2 shadow-md hover:!bg-[#9B241F]">
+                      <span>ĐÃ LƯU — DÙNG ĐẶT VÉ NGAY</span>
+                    </a>
+                    <span class="px-4 py-3 bg-[#E8F8F0] border border-[#10B981]/30 text-[#10B981] text-xs font-['JetBrains_Mono'] font-bold">
+                      ✓ Đã Lưu Trong Ví
+                    </span>
+                  <% } else { %>
+                    <button type="button" 
+                            onclick="quickBuyFlashSale('<%= sale._id %>', '<%= sale.voucherCode %>', '<%= (sale.movie && sale.movie._id) ? sale.movie._id : '' %>')" 
+                            class="btn-editorial-primary text-xs !py-3 !px-6 font-bold !bg-[#BA2D27] text-white flex items-center gap-2 shadow-md hover:!bg-[#9B241F]">
+                      <span>THÊM VÀO GIỎ & MUA VÉ NHANH</span>
+                    </button>
+                    <button type="button" 
+                            onclick="claimFlashVoucher('<%= sale._id %>', '<%= sale.voucherCode %>')" 
+                            class="btn-editorial-secondary text-xs !py-3 !px-5 font-['JetBrains_Mono'] font-bold">
+                      Lưu Mã (<%= (sale.salePrice / 1000) %>K) Vào Ví
+                    </button>
+                  <% } %>
                 <% } %>
                 <a href="/phim" class="text-xs font-['JetBrains_Mono'] text-[#7A7E8B] hover:text-[#121316] underline ml-2">
                   Xem Lịch Chiếu Phim
@@ -131,9 +148,6 @@
     <% } else { %>
       <!-- Empty State khi không có đợt Flash Sale nào đang mở bán -->
       <div class="bg-white border border-[#E5E0D5] p-12 mb-12 text-center space-y-4">
-        <div class="w-16 h-16 mx-auto bg-[#FAF8F5] border border-[#E5E0D5] flex items-center justify-center text-[#7A7E8B]">
-          <span class="material-symbols-outlined text-3xl">bolt</span>
-        </div>
         <div class="space-y-1 max-w-md mx-auto">
           <h2 class="font-serif text-xl font-bold text-[#121316]">
             Hiện Chưa Có Đợt Flash Sale Nào Đang Mở Bán
