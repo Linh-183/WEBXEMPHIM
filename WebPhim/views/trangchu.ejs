@@ -87,7 +87,7 @@
                      role="button" tabindex="0"
                      title="Bấm để xem thông tin chi tiết phim"
                      class="cinego-hero-poster-frame cursor-pointer bg-[#0E1015] border border-white/20 hover:border-[#BA2D27] transition-colors shadow-2xl relative overflow-hidden w-[240px] xs:w-[270px] sm:w-[300px] aspect-[2/3] shrink-0 mx-auto">
-                  <img src="<%= item.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80' %>" 
+                  <img src="<%= item.posterUrl %>" 
                        alt="<%= item.title %>" 
                        class="w-full h-full object-cover object-center" 
                        loading="<%= idx === 0 ? 'eager' : 'lazy' %>"
@@ -729,7 +729,7 @@
     var list = window.__CINEGO_HOME_MOVIES__ || [];
     var m = list.find(function(item) { return item.id === String(movieId); });
     if (!m) { window.location.href = '/chi-tiet-phim/' + movieId; return; }
-    document.getElementById('mdmPoster').src = m.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80';
+    document.getElementById('mdmPoster').src = m.posterUrl || '';
     document.getElementById('mdmPoster').alt = m.title;
     document.getElementById('mdmAge').textContent = m.ageRating;
     document.getElementById('mdmGenre').textContent = m.genre;
