@@ -77,7 +77,7 @@
 
               <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#121316] leading-tight">
                 <% if (isConcessionOnly) { %>
-                  🍿 <%= ticket.comboDetails || 'Combo Bắp Nước Online' %>
+                  <%= ticket.comboDetails || 'Combo Bắp Nước Online' %>
                 <% } else { %>
                   <%= ticket.movie ? ticket.movie.title : 'Phim Điện Ảnh' %>
                 <% } %>
@@ -125,7 +125,6 @@
               <div class="flex items-center gap-2">
                 <% if (isConcessionOnly) { %>
                   <a href="/ve/<%= ticket._id %>" class="btn-editorial-secondary text-xs !py-2.5 !px-3 font-semibold text-[#A6853B] hover:text-[#BA2D27] flex items-center gap-1" title="Xem thẻ nhận bắp nước">
-                    <span>🍿</span>
                     <span>Thẻ Bắp Nước</span>
                   </a>
                 <% } else { %>
