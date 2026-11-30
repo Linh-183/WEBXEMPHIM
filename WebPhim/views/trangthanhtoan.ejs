@@ -3,15 +3,6 @@
 <%
   const defaultSystemVouchers = [
     {
-      code: 'FLASH19K',
-      title: 'Săn vé xem phim đồng giá 19.000đ Flash Sale',
-      discountType: 'fixed',
-      discountValue: 76000,
-      salePrice: 19000,
-      minOrderValue: 0,
-      isFlashSale: true
-    },
-    {
       code: 'CINEGO50K',
       title: 'Giảm 50.000đ cho đơn đặt vé xem phim',
       discountType: 'fixed',
@@ -151,6 +142,7 @@
       <input type="hidden" name="showDate" id="input_showDate" value="<%= typeof showDate !== 'undefined' && showDate ? showDate : new Date().toISOString().split('T')[0] %>" />
       <input type="hidden" name="showTime" id="input_showTime" value="<%= typeof showTime !== 'undefined' ? showTime : '19:30' %>" />
       <input type="hidden" name="seats" id="input_seats" value="<%= typeof seats !== 'undefined' && Array.isArray(seats) ? seats.join(',') : (typeof seats !== 'undefined' ? seats : '') %>" />
+      <input type="hidden" name="seatVersions" value="<%= typeof seatVersions !== 'undefined' ? seatVersions : '{}' %>" />
       <input type="hidden" name="total" id="input_base_total" value="<%= typeof total !== 'undefined' ? total : 0 %>" />
       <input type="hidden" name="finalAmount" id="input_final_amount" value="<%= typeof total !== 'undefined' ? total : 0 %>" />
       <input type="hidden" name="voucherCode" id="input_voucher_code" value="" />

@@ -22,6 +22,88 @@ function isValidObjectId(id) {
     return mongoose.Types.ObjectId.isValid(id) && (String(new mongoose.Types.ObjectId(id)) === String(id));
 }
 
+// Kiểm tra xem mã Flash Sale có thuộc đợt đang hoạt động hay đã hết hạn / kết thúc
+async function validateFlashSaleActive(voucher, upperCode) {
+    const now = new Date();
+    if (voucher.expiryDate && new Date(voucher.expiryDate) < now) {
+        return { valid: false, message: `Mã Flash Sale ${upperCode} đã hết hạn sử dụng!` };
+    }
+    if (voucher.flashStartTime && now < new Date(voucher.flashStartTime)) {
+        return { valid: false, message: `Mã Flash Sale ${upperCode} chưa tới khung giờ mở áp dụng!` };
+    }
+    if (voucher.flashEndTime && now > new Date(voucher.flashEndTime)) {
+        return { valid: false, message: `Đợt Flash Sale của mã ${upperCode} đã kết thúc!` };
+    }
+    const latestSale = await FlashSale.findOne({ voucherCode: upperCode }).sort({ endTime: -1 }).lean();
+    if (latestSale) {
+        if (!latestSale.isActive) {
+            return { valid: false, message: `Đợt Flash Sale của mã ${upperCode} đã tạm dừng hoặc kết thúc!` };
+        }
+        if (now < new Date(latestSale.startTime) || now > new Date(latestSale.endTime)) {
+            return { valid: false, message: `Mã Flash Sale ${upperCode} thuộc đợt đã kết thúc hoặc chưa mở!` };
+        }
+    }
+    return { valid: true, salePrice: (latestSale && latestSale.salePrice) ? Number(latestSale.salePrice) : 19000 };
+}
+
+// Lấy danh sách voucher khả dụng cho đặt vé (lọc bỏ mã đã dùng, mã hết hạn và mã Flash Sale của đợt cũ)
+async function getAvailableMovieVouchersForUser(userId) {
+    const now = new Date();
+    let savedVouchers = [];
+    let usedVoucherCodes = [];
+
+    const allFlashSales = await FlashSale.find().lean();
+    const allFlashCodes = new Set();
+    const activeFlashCodes = new Set();
+    allFlashSales.forEach(fs => {
+        if (!fs || !fs.voucherCode) return;
+        const c = fs.voucherCode.trim().toUpperCase();
+        allFlashCodes.add(c);
+        if (fs.isActive && new Date(fs.startTime) <= now && new Date(fs.endTime) >= now) {
+            activeFlashCodes.add(c);
+        }
+    });
+
+    const isVoucherCurrentlyValid = (v) => {
+        if (!v || !v.code) return false;
+        const upper = v.code.trim().toUpperCase();
+        if (usedVoucherCodes.includes(upper)) return false;
+        if (v.expiryDate && new Date(v.expiryDate) < now) return false;
+        if (v.flashStartTime && new Date(v.flashStartTime) > now) return false;
+        if (v.flashEndTime && new Date(v.flashEndTime) < now) return false;
+        if (allFlashCodes.has(upper) && !activeFlashCodes.has(upper)) return false;
+        return true;
+    };
+
+    if (userId) {
+        const currentUserWithVouchers = await User.findById(userId).populate('vouchers');
+        if (currentUserWithVouchers) {
+            const uList = Array.isArray(currentUserWithVouchers.usedVouchers)
+                ? currentUserWithVouchers.usedVouchers.map(c => String(c).trim().toUpperCase())
+                : [];
+            const userTickets = await Ticket.find({
+                user: currentUserWithVouchers._id,
+                voucherCode: { $exists: true, $ne: '' }
+            }).lean();
+            const ticketCodes = userTickets.map(t => (t.voucherCode || '').trim().toUpperCase()).filter(Boolean);
+            usedVoucherCodes = Array.from(new Set([...uList, ...ticketCodes]));
+
+            if (currentUserWithVouchers.vouchers) {
+                savedVouchers = currentUserWithVouchers.vouchers.filter(isVoucherCurrentlyValid);
+            }
+        }
+    }
+
+    let vouchers = await Voucher.find({
+        isReward: { $ne: true },
+        applicableTo: { $in: ['all', 'movie'] },
+        $or: [{ expiryDate: { $gte: now } }, { expiryDate: null }]
+    }).sort({ discountValue: -1 }).lean();
+    vouchers = vouchers.filter(isVoucherCurrentlyValid);
+
+    return { savedVouchers, vouchers, usedVoucherCodes };
+}
+
 router.get('/', async (req, res) => {
     try {
         const movies = await Movie.find({ status: 'DangChieu' }).sort({ createdAt: -1 }).limit(4);
@@ -241,34 +323,9 @@ router.get('/dat-ve/:id', checkLogin, async (req, res, next) => {
         const seatConfig = (await SeatConfig.findOne({ cinema: targetCinema }).lean()) || (await SeatConfig.findOne().lean());
         const combos = await FoodCombo.find({ isActive: true }).sort({ category: 1, price: 1 }).lean();
         
-        // Lấy danh sách voucher trong ví người dùng và voucher công khai khả dụng cho đặt vé (Lọc sạch các voucher đã từng dùng)
-        let savedVouchers = [];
-        let usedVoucherCodes = [];
-        if (req.session.user && req.session.user._id) {
-            const currentUserWithVouchers = await User.findById(req.session.user._id).populate('vouchers');
-            if (currentUserWithVouchers) {
-                const uList = Array.isArray(currentUserWithVouchers.usedVouchers) ? currentUserWithVouchers.usedVouchers.map(c => String(c).trim().toUpperCase()) : [];
-                const userTickets = await Ticket.find({
-                    user: currentUserWithVouchers._id,
-                    voucherCode: { $exists: true, $ne: '' }
-                }).lean();
-                const ticketCodes = userTickets.map(t => (t.voucherCode || '').trim().toUpperCase()).filter(Boolean);
-                usedVoucherCodes = Array.from(new Set([...uList, ...ticketCodes]));
-
-                if (currentUserWithVouchers.vouchers) {
-                    savedVouchers = currentUserWithVouchers.vouchers.filter(v => v && v.code && !usedVoucherCodes.includes(v.code.trim().toUpperCase()));
-                }
-            }
-        }
-        const now = new Date();
-        let vouchers = await Voucher.find({ 
-            isReward: { $ne: true },
-            applicableTo: { $in: ['all', 'movie'] },
-            $or: [{ expiryDate: { $gte: now } }, { expiryDate: null }] 
-        }).sort({ discountValue: -1 }).lean();
-        if (usedVoucherCodes.length > 0) {
-            vouchers = vouchers.filter(v => v && v.code && !usedVoucherCodes.includes(v.code.trim().toUpperCase()));
-        }
+        const { savedVouchers, vouchers, usedVoucherCodes } = await getAvailableMovieVouchersForUser(
+            req.session.user && req.session.user._id
+        );
 
         res.render('trangdatvephim', { phim, seatConfig, combos, vouchers: vouchers || [], savedVouchers: savedVouchers || [], usedVoucherCodes, error: req.query.error || null }); 
     } catch (error) { next(error); }
@@ -286,6 +343,7 @@ router.post('/thanh-toan', checkLogin, async (req, res) => {
         const selectedCinema = cinema || 'CGV Kim Cúc Plaza';
         const seatList = seats ? seats.split(',').map(s => s.trim()).filter(Boolean) : [];
         const currentUserId = req.session.user._id ? req.session.user._id.toString() : 'guest';
+        const seatVersions = {};
 
         // 0. Chống đặt vé các suất chiếu trong quá khứ (Thời gian thực)
         const pastCheck = isPastShowtime(showDate, showTime);
@@ -354,13 +412,14 @@ router.post('/thanh-toan', checkLogin, async (req, res) => {
                 );
 
                 if (updated) {
+                    seatVersions[s] = updated.version || 1;
                     acquiredLocks.push(s);
                     continue;
                 }
 
                 // 3.2 Nếu chưa có trong DB, thử chèn mới (Insert)
                 try {
-                    await SeatLock.create({
+                    const createdLock = await SeatLock.create({
                         movieId,
                         cinema: selectedCinema,
                         showDate,
@@ -369,6 +428,7 @@ router.post('/thanh-toan', checkLogin, async (req, res) => {
                         userId: currentUserId,
                         createdAt: new Date()
                     });
+                    seatVersions[s] = createdLock.version || 1;
                     acquiredLocks.push(s);
                 } catch (insertErr) {
                     // Mã lỗi E11000: Có khách khác vừa chiếm ghế này trước đúng vài mili-giây
@@ -394,33 +454,9 @@ router.post('/thanh-toan', checkLogin, async (req, res) => {
             }
         }
 
-        let savedVouchers = [];
-        let usedVoucherCodes = [];
-        if (req.session.user && req.session.user._id) {
-            const currentUserWithVouchers = await User.findById(req.session.user._id).populate('vouchers');
-            if (currentUserWithVouchers) {
-                const uList = Array.isArray(currentUserWithVouchers.usedVouchers) ? currentUserWithVouchers.usedVouchers.map(c => String(c).trim().toUpperCase()) : [];
-                const userTickets = await Ticket.find({
-                    user: currentUserWithVouchers._id,
-                    voucherCode: { $exists: true, $ne: '' }
-                }).lean();
-                const ticketCodes = userTickets.map(t => (t.voucherCode || '').trim().toUpperCase()).filter(Boolean);
-                usedVoucherCodes = Array.from(new Set([...uList, ...ticketCodes]));
-
-                if (currentUserWithVouchers.vouchers) {
-                    savedVouchers = currentUserWithVouchers.vouchers.filter(v => v && v.code && !usedVoucherCodes.includes(v.code.trim().toUpperCase()));
-                }
-            }
-        }
-        // Chỉ hiển thị voucher công khai do rạp phát hành cho phim và CHƯA TỪNG ĐƯỢC NGƯỜI DÙNG SỬ DỤNG
-        let vouchers = await Voucher.find({ 
-            isReward: { $ne: true },
-            applicableTo: { $in: ['all', 'movie'] },
-            $or: [{ expiryDate: { $gte: new Date() } }, { expiryDate: null }] 
-        }).lean();
-        if (usedVoucherCodes.length > 0) {
-            vouchers = vouchers.filter(v => v && v.code && !usedVoucherCodes.includes(v.code.trim().toUpperCase()));
-        }
+        const { savedVouchers, vouchers, usedVoucherCodes } = await getAvailableMovieVouchersForUser(
+            req.session.user && req.session.user._id
+        );
         const availableCombos = await FoodCombo.find({ isActive: true }).sort({ category: 1, price: 1 }).lean();
         const seatConfig = (await SeatConfig.findOne({ cinema: selectedCinema }).lean()) || (await SeatConfig.findOne().lean());
         const safeDiscount = Number(discountAmount) || 0;
@@ -444,7 +480,8 @@ router.post('/thanh-toan', checkLogin, async (req, res) => {
             selectedPaymentMethod: payment_method || 'momo',
             appliedVoucherCode: voucherCode || '',
             voucherDiscount: safeDiscount,
-            finalAmount: calcFinal
+            finalAmount: calcFinal,
+            seatVersions: JSON.stringify(seatVersions)
         });
     } catch(error) { 
         console.error("Lỗi thanh toán:", error);
@@ -485,23 +522,32 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
             return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent('Rất tiếc! Một trong các ghế bạn chọn vừa được khách hàng khác thanh toán trước. Vui lòng chọn ghế khác.')}`);
         }
 
-        // 1.1 Thu hồi khóa ghế nguyên tử (Atomic Claim) để chống bấm thanh toán 2 lần liên tiếp
+        // 1.1 Thu hồi khóa ghế nguyên tử (Atomic Claim + Optimistic Locking version CAS) để chống bấm thanh toán 2 lần liên tiếp
         const currentUserId = req.session.user._id.toString();
         const checkoutGraceThreshold = new Date(Date.now() - SEAT_CHECKOUT_GRACE_MS);
+        let parsedSeatVersions = {};
+        try {
+            if (req.body.seatVersions) parsedSeatVersions = JSON.parse(req.body.seatVersions);
+        } catch (e) { parsedSeatVersions = {}; }
+
         const claimedLocks = [];
         for (const s of seatList) {
+            const lockFilter = {
+                movieId: phimId,
+                cinema: selectedCinema,
+                showDate: showDate,
+                showTime: showTime,
+                seat: s,
+                userId: currentUserId,
+                processing: { $ne: true },
+                createdAt: { $gte: checkoutGraceThreshold }
+            };
+            if (parsedSeatVersions && typeof parsedSeatVersions[s] === 'number') {
+                lockFilter.version = parsedSeatVersions[s];
+            }
             const lockDoc = await SeatLock.findOneAndUpdate(
-                {
-                    movieId: phimId,
-                    cinema: selectedCinema,
-                    showDate: showDate,
-                    showTime: showTime,
-                    seat: s,
-                    userId: currentUserId,
-                    processing: { $ne: true },
-                    createdAt: { $gte: checkoutGraceThreshold }
-                },
-                { $set: { processing: true } },
+                lockFilter,
+                { $set: { processing: true }, $inc: { version: 1 } },
                 { new: true }
             ).lean();
             if (!lockDoc) break;
@@ -542,7 +588,7 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
             let v = await Voucher.findOne({ code: upperCode });
             let isFS = Boolean(v && (v.isFlashSale || upperCode === 'FLASH19K' || upperCode.startsWith('FLASH')));
             if (!v) {
-                const fs = await FlashSale.findOne({ voucherCode: upperCode });
+                const fs = await FlashSale.findOne({ voucherCode: upperCode }).sort({ endTime: -1 }).lean();
                 if (fs) {
                     isFS = true;
                     v = {
@@ -552,18 +598,9 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
                         discountValue: Math.max(0, (fs.originalPrice || 95000) - (fs.salePrice || 19000)),
                         salePrice: fs.salePrice || 19000,
                         minOrderValue: 0,
-                        isFlashSale: true,
-                        applicableTo: 'movie'
-                    };
-                } else if (upperCode === 'FLASH19K' || upperCode.startsWith('FLASH')) {
-                    isFS = true;
-                    v = {
-                        code: upperCode,
-                        title: 'Vé Xem Phim Flash Sale 19.000đ',
-                        discountType: 'fixed',
-                        discountValue: 76000,
-                        salePrice: 19000,
-                        minOrderValue: 0,
+                        expiryDate: fs.endTime,
+                        flashStartTime: fs.startTime,
+                        flashEndTime: fs.endTime,
                         isFlashSale: true,
                         applicableTo: 'movie'
                     };
@@ -593,9 +630,17 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
                 await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Mã voucher ${upperCode} chỉ dành riêng cho Bắp Nước & Đồ Ăn, không áp dụng cho vé xem phim!`)}`);
             }
-            if (v.expiryDate && new Date(v.expiryDate) < new Date() && !isFS) {
+            if (v.expiryDate && new Date(v.expiryDate) < new Date()) {
                 await releaseProcessingLocks();
                 return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(`Mã voucher ${upperCode} đã hết hạn sử dụng!`)}`);
+            }
+            if (isFS) {
+                const fsCheck = await validateFlashSaleActive(v, upperCode);
+                if (!fsCheck.valid) {
+                    await releaseProcessingLocks();
+                    return res.redirect(`/dat-ve/${phimId}?error=${encodeURIComponent(fsCheck.message)}`);
+                }
+                v.salePrice = fsCheck.salePrice;
             }
             if (!isFS && expectedBaseTotal < (v.minOrderValue || 0)) {
                 await releaseProcessingLocks();
@@ -950,7 +995,7 @@ router.post('/api/kiem-tra-voucher', async (req, res) => {
         let v = await Voucher.findOne({ code: upperCode });
         let isFS = Boolean(v && (v.isFlashSale || upperCode === 'FLASH19K' || upperCode.startsWith('FLASH')));
         if (!v) {
-            const fs = await FlashSale.findOne({ voucherCode: upperCode });
+            const fs = await FlashSale.findOne({ voucherCode: upperCode }).sort({ endTime: -1 }).lean();
             if (fs) {
                 isFS = true;
                 v = {
@@ -960,18 +1005,9 @@ router.post('/api/kiem-tra-voucher', async (req, res) => {
                     discountValue: Math.max(0, (fs.originalPrice || 95000) - (fs.salePrice || 19000)),
                     salePrice: fs.salePrice || 19000,
                     minOrderValue: 0,
-                    isFlashSale: true,
-                    applicableTo: 'movie'
-                };
-            } else if (upperCode === 'FLASH19K' || upperCode.startsWith('FLASH')) {
-                isFS = true;
-                v = {
-                    code: upperCode,
-                    title: 'Vé Xem Phim Flash Sale 19.000đ',
-                    discountType: 'fixed',
-                    discountValue: 76000,
-                    salePrice: 19000,
-                    minOrderValue: 0,
+                    expiryDate: fs.endTime,
+                    flashStartTime: fs.startTime,
+                    flashEndTime: fs.endTime,
                     isFlashSale: true,
                     applicableTo: 'movie'
                 };
@@ -992,8 +1028,15 @@ router.post('/api/kiem-tra-voucher', async (req, res) => {
             v.applicableTo = 'movie';
         }
 
-        if (v.expiryDate && new Date(v.expiryDate) < new Date() && !isFS) {
+        if (v.expiryDate && new Date(v.expiryDate) < new Date()) {
             return res.json({ success: false, message: "Mã voucher này đã hết hạn sử dụng!" });
+        }
+        if (isFS) {
+            const fsCheck = await validateFlashSaleActive(v, upperCode);
+            if (!fsCheck.valid) {
+                return res.json({ success: false, message: fsCheck.message });
+            }
+            v.salePrice = fsCheck.salePrice;
         }
         
         // Phân biệt voucher dành riêng cho Vé Xem Phim hoặc Bắp Nước
