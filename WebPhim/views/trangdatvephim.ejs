@@ -802,7 +802,6 @@
           el.classList.add('seat-free');
           selectedSeats = selectedSeats.filter(s => s.code !== seatCode);
           seatTotal -= price;
-          syncSeatRealtime(seatCode, 'release');
         } else {
           if (selectedSeats.length >= 8) {
             if (window.cinegoToast) window.cinegoToast.warning('Bạn chỉ được chọn tối đa 8 ghế cho 1 lần đặt!');
@@ -813,7 +812,6 @@
           el.classList.add('seat-selected');
           selectedSeats.push({ code: seatCode, price, type });
           seatTotal += price;
-          syncSeatRealtime(seatCode, 'hold');
         }
 
         if (seatTotal < 0) seatTotal = 0;
@@ -834,7 +832,6 @@
       selectedSeats.splice(idx, 1);
     }
     if (seatTotal < 0) seatTotal = 0;
-    syncSeatRealtime(code, 'release');
     updateBottomSummary();
   }
 

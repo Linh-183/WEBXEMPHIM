@@ -614,6 +614,7 @@ router.post('/thanh-toan', checkLogin, async (req, res) => {
                 }
                 return res.redirect(`/dat-ve/${movieId}?error=${encodeURIComponent(`Rất tiếc! Ghế (${conflictSeat || 'đã chọn'}) vừa có khách hàng khác nhanh tay chọn trước trong tích tắc. Vui lòng chọn ghế khác!`)}`);
             }
+            emitSeatUpdate(req, movieId, selectedCinema, showDate, showTime);
         }
 
         const { savedVouchers, vouchers, usedVoucherCodes } = await getAvailableMovieVouchersForUser(
