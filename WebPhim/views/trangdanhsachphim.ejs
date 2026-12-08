@@ -60,33 +60,19 @@
         </a>
       </div>
 
-      <!-- Sort / Trending Filter Tabs -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="font-serif text-xs font-bold uppercase tracking-wider text-[#121316] mr-2">
-          Nổi bật:
-        </span>
+      <!-- Quick Genre, Age & Sort Filters -->
+      <div class="flex flex-wrap items-center gap-3 text-xs font-['JetBrains_Mono']">
         <% const st = typeof currentStatus !== 'undefined' ? currentStatus : 'TatCa'; %>
         <% const srt = typeof currentSort !== 'undefined' ? currentSort : 'newest'; %>
-        <a href="/phim?status=<%= st %>&sort=newest"
-           class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors <%= srt === 'newest' ? 'bg-[#BA2D27] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
-          Vừa mới ra lò
-        </a>
-        <a href="/phim?status=<%= st %>&sort=trending"
-           class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors <%= srt === 'trending' ? 'bg-[#BA2D27] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
-          Phim Trending
-        </a>
-        <a href="/phim?status=<%= st %>&sort=hot"
-           class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors <%= srt === 'hot' ? 'bg-[#BA2D27] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
-          Phim Hot
-        </a>
-        <a href="/phim?status=<%= st %>&sort=most-viewed"
-           class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors <%= srt === 'most-viewed' ? 'bg-[#BA2D27] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
-          Lượt xem nhiều nhất
-        </a>
-      </div>
-
-      <!-- Quick Genre & Age Filters -->
-      <div class="flex flex-wrap items-center gap-3 text-xs font-['JetBrains_Mono']">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[#7A7E8B]">Nổi bật:</span>
+          <select onchange="window.location.href='/phim?status=<%= st %>&sort=' + this.value" class="bg-white border border-[#E5E0D5] text-xs py-1.5 px-3 text-[#121316] font-medium focus:outline-none focus:border-[#121316]">
+            <option value="newest" <%= srt === 'newest' ? 'selected' : '' %>>Vừa mới ra lò</option>
+            <option value="trending" <%= srt === 'trending' ? 'selected' : '' %>>Phim Trending</option>
+            <option value="hot" <%= srt === 'hot' ? 'selected' : '' %>>Phim Hot</option>
+            <option value="most-viewed" <%= srt === 'most-viewed' ? 'selected' : '' %>>Lượt xem nhiều nhất</option>
+          </select>
+        </div>
         
         <!-- Genre Filter Dropdown -->
         <div class="flex items-center gap-1.5">
