@@ -241,45 +241,82 @@
     input.value = formatted.join(', ');
   }
 
-  function addShowtimeRow() {
+  function renderRowRoomCheckboxes(row, selectedRooms) {
+    const cinemaSel = row.querySelector('.st-cinema');
+    const box = row.querySelector('.st-room-box');
+    if (!cinemaSel || !box) return;
+    const rooms = (window.CINEMA_ROOMS_MAP && window.CINEMA_ROOMS_MAP[cinemaSel.value]) || ['Phòng 1', 'Phòng 2', 'Phòng 3', 'Phòng 4', 'Phòng 5', 'Phòng 6'];
+    const chosen = new Set(Array.isArray(selectedRooms) && selectedRooms.length > 0 ? selectedRooms : ['Phòng 1']);
+    box.innerHTML = rooms.map(function(rm) {
+      const checked = chosen.has(rm) ? 'checked' : '';
+      return `<label class="inline-flex items-center gap-1 cursor-pointer text-[11px] font-['JetBrains_Mono'] bg-white border border-[#E5E0D5] px-2 py-1 hover:border-[#121316]">
+        <input type="checkbox" class="st-room-cb accent-[#BA2D27]" value="${rm}" ${checked} /> ${rm}
+      </label>`;
+    }).join('');
+  }
+
+  function addShowtimeRow(cinemaVal, selectedRooms) {
     const container = document.getElementById('showtimeRowsContainer');
     if (!container) return;
     const newRow = document.createElement('div');
     newRow.className = 'showtime-row grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 bg-[#FAF8F5] border border-[#E5E0D5] relative';
+    const cVal = cinemaVal || 'CGV Kim Cúc Plaza';
     newRow.innerHTML = `
       <div class="sm:col-span-3 flex flex-col">
         <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Cụm rạp</label>
-        <select name="cinema" class="w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-          <option value="CGV Kim Cúc Plaza">CGV Kim Cúc Plaza</option>
-          <option value="Starlight Nguyễn Kim">Starlight Nguyễn Kim</option>
-          <option value="DCine Quy Nhơn">DCine Quy Nhơn</option>
+        <select class="st-cinema w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]" onchange="renderRowRoomCheckboxes(this.closest('.showtime-row'))">
+          <option value="CGV Kim Cúc Plaza" ${cVal === 'CGV Kim Cúc Plaza' ? 'selected' : ''}>CGV Kim Cúc Plaza</option>
+          <option value="Starlight Nguyễn Kim" ${cVal === 'Starlight Nguyễn Kim' ? 'selected' : ''}>Starlight Nguyễn Kim</option>
+          <option value="DCine Quy Nhơn" ${cVal === 'DCine Quy Nhơn' ? 'selected' : ''}>DCine Quy Nhơn</option>
         </select>
       </div>
-      <div class="sm:col-span-2 flex flex-col">
-        <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Phòng chiếu</label>
-        <select name="room" class="w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs text-[#121316] font-semibold focus:outline-none focus:border-[#121316]">
-          <option value="Phòng 1">Phòng 1</option>
-          <option value="Phòng 2">Phòng 2</option>
-          <option value="Phòng 3">Phòng 3</option>
-          <option value="Phòng 4">Phòng 4</option>
-          <option value="Phòng 5">Phòng 5</option>
-          <option value="Phòng 6">Phòng 6</option>
-        </select>
+      <div class="sm:col-span-4 flex flex-col">
+        <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Phòng chiếu (tick chọn nhiều phòng)</label>
+        <div class="st-room-box flex flex-wrap gap-1.5"></div>
       </div>
       <div class="sm:col-span-2 flex flex-col">
         <label class="block font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] mb-1.5 h-5 flex items-center whitespace-nowrap truncate">Ngày chiếu</label>
-        <input type="date" name="show_date" value="<%= new Date().toISOString().split('T')[0] %>" class="w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] focus:outline-none focus:border-[#121316]" />
+        <input type="date" class="st-date w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] focus:outline-none focus:border-[#121316]" value="<%= new Date().toISOString().split('T')[0] %>" />
       </div>
-      <div class="sm:col-span-5 flex flex-col">
+      <div class="sm:col-span-3 flex flex-col">
         <div class="flex items-center justify-between h-5 mb-1.5">
-          <label class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] whitespace-nowrap truncate">Giờ chiếu (cách nhau dấu phẩy)</label>
+          <label class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] whitespace-nowrap truncate">Giờ chiếu</label>
           <button type="button" onclick="this.closest('.showtime-row').remove()" class="text-[10px] font-bold text-[#BA2D27] hover:underline">✕ Xóa</button>
         </div>
-        <input type="text" name="show_times" placeholder="VD: 08:30, 12:00, 15:30, 19:00, 21:30" value="" class="w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] font-bold text-[#121316] focus:outline-none focus:border-[#121316]" onblur="formatShowtimeInput(this)" />
+        <input type="text" class="st-times w-full h-10 bg-white border border-[#E5E0D5] px-2.5 text-xs font-['JetBrains_Mono'] font-bold text-[#121316] focus:outline-none focus:border-[#121316]" placeholder="08:30, 12:00, 15:30" value="" onblur="formatShowtimeInput(this)" />
       </div>
     `;
     container.appendChild(newRow);
+    renderRowRoomCheckboxes(newRow, selectedRooms);
   }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form[action="/admin/phim/them"]');
+    if (!form) return;
+    form.addEventListener('submit', function() {
+      const oldPayload = form.querySelector('#expandedShowtimesPayload');
+      if (oldPayload) oldPayload.remove();
+      const payload = document.createElement('div');
+      payload.id = 'expandedShowtimesPayload';
+      payload.style.display = 'none';
+      form.querySelectorAll('.showtime-row').forEach(function(row) {
+        const c = row.querySelector('.st-cinema')?.value || 'CGV Kim Cúc Plaza';
+        const d = row.querySelector('.st-date')?.value || '';
+        const t = row.querySelector('.st-times')?.value || '';
+        const rooms = Array.from(row.querySelectorAll('.st-room-cb:checked')).map(cb => cb.value);
+        if (!d || !t.trim() || rooms.length === 0) return;
+        rooms.forEach(function(rm) {
+          payload.insertAdjacentHTML('beforeend',
+            `<input type="hidden" name="cinema" value="${c.replace(/"/g, '&quot;')}">` +
+            `<input type="hidden" name="room" value="${rm.replace(/"/g, '&quot;')}">` +
+            `<input type="hidden" name="show_date" value="${d.replace(/"/g, '&quot;')}">` +
+            `<input type="hidden" name="show_times" value="${t.replace(/"/g, '&quot;')}">`
+          );
+        });
+      });
+      form.appendChild(payload);
+    });
+  });
 </script>
 
 <%- include('partials/admin-footer') %>

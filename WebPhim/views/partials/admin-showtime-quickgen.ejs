@@ -31,23 +31,19 @@
   <div class="flex flex-wrap items-center gap-4 text-xs">
     <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">Cụm rạp:</span>
     <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
-      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="CGV Kim Cúc Plaza" checked onchange="updateQuickGenPreview()" /> CGV Kim Cúc Plaza
+      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="CGV Kim Cúc Plaza" checked onchange="renderQuickGenRooms(); updateQuickGenPreview();" /> CGV Kim Cúc Plaza
     </label>
     <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
-      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="Starlight Nguyễn Kim" checked onchange="updateQuickGenPreview()" /> Starlight Nguyễn Kim
+      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="Starlight Nguyễn Kim" checked onchange="renderQuickGenRooms(); updateQuickGenPreview();" /> Starlight Nguyễn Kim
     </label>
     <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
-      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="DCine Quy Nhơn" checked onchange="updateQuickGenPreview()" /> DCine Quy Nhơn
+      <input type="checkbox" class="qg-cinema accent-[#BA2D27]" value="DCine Quy Nhơn" checked onchange="renderQuickGenRooms(); updateQuickGenPreview();" /> DCine Quy Nhơn
     </label>
   </div>
 
-  <div class="flex flex-wrap items-center gap-3 text-xs">
+  <div class="flex flex-wrap items-center gap-3 text-xs" id="qgRoomsWrapper">
     <span class="font-['JetBrains_Mono'] text-[10px] text-[#7A7E8B] uppercase">Phòng chiếu:</span>
-    <% ['Phòng 1', 'Phòng 2', 'Phòng 3', 'Phòng 4', 'Phòng 5', 'Phòng 6'].forEach(function(rName, idx) { %>
-      <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
-        <input type="checkbox" class="qg-room accent-[#BA2D27]" value="<%= rName %>" <%= idx === 0 ? 'checked' : '' %> onchange="updateQuickGenPreview()" /> <%= rName %>
-      </label>
-    <% }); %>
+    <div id="qgRoomsList" class="flex flex-wrap items-center gap-3"></div>
   </div>
 
   <div class="space-y-2">
@@ -69,6 +65,36 @@
 </div>
 
 <script>
+  window.CINEMA_ROOMS_MAP = <%- JSON.stringify(typeof cinemaRoomsMap !== 'undefined' ? cinemaRoomsMap : {
+    'CGV Kim Cúc Plaza': ['Phòng 1', 'Phòng 2', 'Phòng 3', 'Phòng 4', 'Phòng 5', 'Phòng 6'],
+    'Starlight Nguyễn Kim': ['Phòng 1', 'Phòng 2', 'Phòng 3', 'Phòng 4', 'Phòng 5', 'Phòng 6'],
+    'DCine Quy Nhơn': ['Phòng 1', 'Phòng 2', 'Phòng 3', 'Phòng 4', 'Phòng 5', 'Phòng 6']
+  }) %>;
+
+  function renderQuickGenRooms() {
+    var box = document.getElementById('qgRoomsList');
+    if (!box) return;
+    var checkedPrev = new Set(Array.from(box.querySelectorAll('.qg-room:checked')).map(function(c) { return c.value; }));
+    var selectedCinemas = Array.from(document.querySelectorAll('.qg-cinema:checked')).map(function(c) { return c.value; });
+    var maxCount = 6;
+    selectedCinemas.forEach(function(cn) {
+      var list = window.CINEMA_ROOMS_MAP[cn] || [];
+      if (list.length > maxCount) maxCount = list.length;
+    });
+    if (selectedCinemas.length === 1) {
+      maxCount = (window.CINEMA_ROOMS_MAP[selectedCinemas[0]] || []).length || 6;
+    }
+    var html = '';
+    for (var i = 1; i <= maxCount; i++) {
+      var rName = 'Phòng ' + i;
+      var isChecked = checkedPrev.size > 0 ? checkedPrev.has(rName) : (i === 1);
+      html += '<label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">' +
+        '<input type="checkbox" class="qg-room accent-[#BA2D27]" value="' + rName + '" ' + (isChecked ? 'checked' : '') + ' onchange="updateQuickGenPreview()" /> ' + rName +
+        '</label>';
+    }
+    box.innerHTML = html;
+  }
+
   function clampDuration(val) {
     var n = parseInt(val, 10);
     if (!n || isNaN(n)) return 120;
@@ -168,11 +194,17 @@
     }
 
     var existingKeys = new Set();
-    container.querySelectorAll('.showtime-row, .grid').forEach(function(row) {
-      var c = row.querySelector('select[name="cinema"]');
-      var r = row.querySelector('select[name="room"]');
-      var d = row.querySelector('input[name="show_date"]');
-      if (c && r && d) existingKeys.add(c.value + '|' + r.value + '|' + d.value);
+    container.querySelectorAll('.showtime-row').forEach(function(row) {
+      var c = row.querySelector('select.st-cinema, select[name="cinema"]');
+      var d = row.querySelector('input.st-date, input[name="show_date"]');
+      var checkedRooms = Array.from(row.querySelectorAll('.st-room-cb:checked')).map(function(cb) { return cb.value; });
+      if (checkedRooms.length === 0) {
+        var rSel = row.querySelector('select[name="room"]');
+        if (rSel) checkedRooms = [rSel.value];
+      }
+      if (c && d) {
+        checkedRooms.forEach(function(rm) { existingKeys.add(c.value + '|' + rm + '|' + d.value); });
+      }
     });
 
     var parts = cfg.startStr.split('-').map(Number);
@@ -183,23 +215,26 @@
       var dt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + dIdx);
       var ymd = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
       cfg.cinemas.forEach(function(cinema) {
-        cfg.rooms.forEach(function(room) {
-          if (existingKeys.has(cinema + '|' + room + '|' + ymd)) return;
-          addShowtimeRow();
-          var rows = container.querySelectorAll('.showtime-row, .grid');
-          var lastRow = rows[rows.length - 1];
-          if (!lastRow) return;
-          lastRow.querySelector('select[name="cinema"]').value = cinema;
-          lastRow.querySelector('select[name="room"]').value = room;
-          lastRow.querySelector('input[name="show_date"]').value = ymd;
-          lastRow.querySelector('input[name="show_times"]').value = timesStr;
-          existingKeys.add(cinema + '|' + room + '|' + ymd);
-        });
+        var validRooms = (window.CINEMA_ROOMS_MAP[cinema] || ['Phòng 1']);
+        var roomsForCinema = cfg.rooms.filter(function(rm) { return validRooms.indexOf(rm) !== -1; });
+        var pendingRooms = roomsForCinema.filter(function(rm) { return !existingKeys.has(cinema + '|' + rm + '|' + ymd); });
+        if (pendingRooms.length === 0) return;
+
+        addShowtimeRow(cinema, pendingRooms);
+        var rows = container.querySelectorAll('.showtime-row');
+        var lastRow = rows[rows.length - 1];
+        if (!lastRow) return;
+        var dateEl = lastRow.querySelector('input.st-date, input[name="show_date"]');
+        var timeEl = lastRow.querySelector('input.st-times, input[name="show_times"]');
+        if (dateEl) dateEl.value = ymd;
+        if (timeEl) timeEl.value = timesStr;
+        pendingRooms.forEach(function(rm) { existingKeys.add(cinema + '|' + rm + '|' + ymd); });
       });
     }
   }
 
   document.addEventListener('DOMContentLoaded', function() {
+    renderQuickGenRooms();
     var durInput = document.querySelector('input[name="duration"]');
     var qgDur = document.getElementById('qgDuration');
     if (durInput && qgDur) {

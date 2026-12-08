@@ -48,7 +48,14 @@
   <div class="bg-white border border-[#E5E0D5] p-6 sm:p-8 space-y-6 shadow-sm">
     
     <!-- Controls Bar -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4 bg-[#FAF8F5] p-5 border border-[#E5E0D5] text-xs font-['Plus_Jakarta_Sans']">
+    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-7 gap-4 bg-[#FAF8F5] p-5 border border-[#E5E0D5] text-xs font-['Plus_Jakarta_Sans']">
+      
+      <!-- 0. Số lượng phòng của rạp -->
+      <div>
+        <label class="block font-['JetBrains_Mono'] text-[10px] font-bold text-[#121316] uppercase mb-1.5 whitespace-nowrap">Số phòng chiếu (Rooms)</label>
+        <input type="number" id="cfgRoomCount" min="1" max="20" value="<%= (typeof roomCount !== 'undefined' && roomCount) ? roomCount : 6 %>" class="w-full bg-white border border-[#121316] p-2.5 text-xs font-['JetBrains_Mono'] font-bold text-[#BA2D27] focus:outline-none focus:border-[#BA2D27]" />
+        <span class="text-[9px] text-[#7A7E8B] font-['JetBrains_Mono'] block mt-1">Phòng 1 → Phòng N</span>
+      </div>
       
       <!-- 1. Hàng Ghế -->
       <div>
@@ -319,6 +326,7 @@
   }
 
   async function saveSeatConfig() {
+    const roomCount = parseInt(document.getElementById('cfgRoomCount')?.value || '6', 10);
     const rows = parseInt(document.getElementById('cfgRows')?.value || '6', 10);
     const cols = parseInt(document.getElementById('cfgCols')?.value || '10', 10);
     const priceStandard = Number(document.getElementById('cfgPriceStandard')?.value) || 75000;
@@ -327,6 +335,7 @@
 
     const payload = {
       cinema: '<%= (typeof selectedCinema !== "undefined" && selectedCinema) ? selectedCinema : "CGV Kim Cúc Plaza" %>',
+      roomCount,
       rows,
       cols,
       priceStandard,

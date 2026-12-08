@@ -246,10 +246,28 @@ router.post('/nguoi-dung/xoa/:id', async (req, res) => {
     }
 });
 
+async function getCinemaRoomsMap() {
+    const defaultRooms = ['Phòng 1', 'Phòng 2', 'Phòng 3', 'Phòng 4', 'Phòng 5', 'Phòng 6'];
+    const map = {
+        'CGV Kim Cúc Plaza': [...defaultRooms],
+        'Starlight Nguyễn Kim': [...defaultRooms],
+        'DCine Quy Nhơn': [...defaultRooms]
+    };
+    const docs = await Cinema.find().lean();
+    docs.forEach(c => {
+        if (c.name && Array.isArray(c.rooms) && c.rooms.length > 0) {
+            map[c.name] = c.rooms.map(r => r.name).filter(Boolean);
+        }
+    });
+    return map;
+}
+
 router.get('/phim', async (req, res) => {
     try { 
+        const cinemaRoomsMap = await getCinemaRoomsMap();
         res.render('admin-quanlyphim', { 
             movies: await Movie.find().sort({ createdAt: -1 }),
+            cinemaRoomsMap,
             action: req.query.action || req.query.tab || null,
             success: req.query.success || null,
             error: req.query.error || null
@@ -327,7 +345,10 @@ router.post('/phim/them', async (req, res) => {
 });
 
 router.get('/phim/sua/:id', async (req, res) => {
-    try { res.render('admin-suaphim', { phim: await Movie.findById(req.params.id) }); } catch (error) { res.status(500).send("Lỗi tải trang sửa phim"); }
+    try {
+        const cinemaRoomsMap = await getCinemaRoomsMap();
+        res.render('admin-suaphim', { phim: await Movie.findById(req.params.id), cinemaRoomsMap });
+    } catch (error) { res.status(500).send("Lỗi tải trang sửa phim"); }
 });
 
 router.post('/phim/sua/:id', async (req, res) => {
@@ -778,10 +799,16 @@ router.get('/so-do-ghe', async (req, res) => {
             }).save();
             seatConfig = created.toObject();
         }
+        const selectedCinemaDoc = cinemas.find(c => c.name === selectedCinema);
+        const roomCount = (selectedCinemaDoc && Array.isArray(selectedCinemaDoc.rooms) && selectedCinemaDoc.rooms.length > 0)
+            ? selectedCinemaDoc.rooms.length
+            : 6;
+
         res.render('admin-sodoghe', { 
             user: req.session.user, 
             cinemas,
             selectedCinema,
+            roomCount,
             seatConfig,
             success: req.query.success || null,
             error: req.query.error || null
@@ -794,10 +821,11 @@ router.get('/so-do-ghe', async (req, res) => {
 
 router.post('/so-do-ghe', async (req, res) => {
     try {
-        const { cinema, rows, cols, priceStandard, priceVIP, priceCouple, seatMatrix } = req.body;
+        const { cinema, rows, cols, roomCount, priceStandard, priceVIP, priceCouple, seatMatrix } = req.body;
         const selectedCinema = cinema || 'CGV Kim Cúc Plaza';
         const rNum = Math.max(1, Math.min(26, Number(rows) || 6));
         const cNum = Math.max(1, Math.min(30, Number(cols) || 10));
+        const rmCount = Math.max(1, Math.min(20, Number(roomCount) || 6));
         const pStd = Math.max(0, Number(priceStandard) || 75000);
         const pVIP = Math.max(0, Number(priceVIP) || 95000);
         const pCouple = Math.max(0, Number(priceCouple) || 170000);
@@ -824,6 +852,32 @@ router.post('/so-do-ghe', async (req, res) => {
         const cfg = await SeatConfig.findOneAndUpdate(
             { cinema: selectedCinema },
             { $set: updateFields },
+            { upsert: true, new: true }
+        );
+
+        const generatedRooms = Array.from({ length: rmCount }, (_, idx) => ({
+            name: `Phòng ${idx + 1}`,
+            totalSeats: rNum * cNum,
+            format: idx === 0 ? 'IMAX' : '2D'
+        }));
+        const codeMap = {
+            'CGV Kim Cúc Plaza': 'CGV_QN',
+            'Starlight Nguyễn Kim': 'STARLIGHT_QN',
+            'DCine Quy Nhơn': 'DCINE_QN'
+        };
+        await Cinema.findOneAndUpdate(
+            { name: selectedCinema },
+            {
+                $set: {
+                    rooms: generatedRooms,
+                    totalSeats: rmCount * rNum * cNum
+                },
+                $setOnInsert: {
+                    name: selectedCinema,
+                    code: codeMap[selectedCinema] || selectedCinema.toUpperCase().replace(/\s+/g, '_'),
+                    location: 'TP. Quy Nhơn'
+                }
+            },
             { upsert: true, new: true }
         );
 
