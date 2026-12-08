@@ -123,7 +123,17 @@
     <% if (typeof movies !== 'undefined' && movies.length > 0) { %>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <% movies.forEach((movie, index) => { %>
-          <article class="movie-catalog-item bg-white border border-[#E5E0D5] p-4 flex flex-col justify-between group hover:border-[#121316] transition-all"
+          <%
+            const rankClass = index === 0
+              ? 'border-2 border-[#D4AF37] ring-2 ring-[#D4AF37]/30 shadow-lg bg-[#FFFDF5]'
+              : index === 1
+                ? 'border-2 border-[#94A3B8] ring-2 ring-[#94A3B8]/25 shadow-md bg-[#F8FAFC]'
+                : index === 2
+                  ? 'border-2 border-[#B45309] ring-2 ring-[#B45309]/25 shadow-md bg-[#FFFBEB]'
+                  : 'bg-white border border-[#E5E0D5] hover:border-[#121316]';
+            const rankBadgeBg = index === 0 ? 'bg-[#D4AF37] text-[#121316]' : index === 1 ? 'bg-[#64748B] text-white' : 'bg-[#B45309] text-white';
+          %>
+          <article class="movie-catalog-item <%= rankClass %> p-4 flex flex-col justify-between group transition-all relative"
                    data-genre="<%= movie.genre || '' %>"
                    data-age="<%= movie.ageRating || 'P' %>"
                    data-title="<%= movie.title || '' %>">
@@ -134,10 +144,21 @@
                      alt="<%= movie.title %>" 
                      class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
                 
-                <!-- Age Tag -->
-                <div class="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#121316] text-white font-['JetBrains_Mono'] text-[10px] font-bold">
-                  <%= movie.ageRating || 'P' %>
-                </div>
+                <% if (index < 3) { %>
+                  <!-- Top 3 Rank Badge -->
+                  <div class="absolute top-2.5 left-2.5 px-3 py-1 <%= rankBadgeBg %> font-['JetBrains_Mono'] text-lg font-black tracking-tight shadow-md z-10">
+                    No.<%= index + 1 %>
+                  </div>
+                  <!-- Age Tag shifted below Rank -->
+                  <div class="absolute top-12 left-2.5 px-2 py-0.5 bg-[#121316] text-white font-['JetBrains_Mono'] text-[10px] font-bold">
+                    <%= movie.ageRating || 'P' %>
+                  </div>
+                <% } else { %>
+                  <!-- Age Tag -->
+                  <div class="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#121316] text-white font-['JetBrains_Mono'] text-[10px] font-bold">
+                    <%= movie.ageRating || 'P' %>
+                  </div>
+                <% } %>
 
                 <!-- Status Badge -->
                 <% if (movie.status === 'DangChieu') { %>
