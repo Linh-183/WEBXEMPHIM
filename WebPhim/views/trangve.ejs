@@ -56,7 +56,7 @@
         </div>
         <div>
           <span class="block text-[9px] text-[#7A7E8B] uppercase"><%= isFoodTicket ? 'Cổng nhận' : 'Phòng chiếu' %></span>
-          <span class="text-xs font-bold text-[#121316] mt-0.5 block"><%= isFoodTicket ? 'Quầy Fast-Track' : 'Phòng Standard' %></span>
+          <span class="text-xs font-bold text-[#121316] mt-0.5 block"><%= isFoodTicket ? 'Quầy Fast-Track' : ((typeof ticket !== 'undefined' && ticket && ticket.room) ? ticket.room : 'Phòng 1') %></span>
         </div>
         <div>
           <span class="block text-[9px] text-[#7A7E8B] uppercase"><%= isFoodTicket ? 'Ngày nhận' : 'Suất chiếu' %></span>

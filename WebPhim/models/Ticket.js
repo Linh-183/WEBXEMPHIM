@@ -2,12 +2,18 @@
 const mongoose = require('mongoose');
 
 const ticketSchema = new mongoose.Schema({
+    orderType: { type: String, enum: ['movie', 'concession'], default: 'movie' },
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     movie: { type: mongoose.Schema.Types.ObjectId, ref: 'Movie', required: false },
+    movieTitle: { type: String, default: '' },
     cinema: { type: String, required: true },
+    room: { type: String, default: '' },
     showDate: { type: String, required: true }, 
     showTime: { type: String, required: true }, 
     seats: [String],
+    bookerName: { type: String, default: '' },
+    bookerPhone: { type: String, default: '' },
+    bookerEmail: { type: String, default: '' },
     // [SỬA #4] Thêm 2 trường này — trước đây bị thiếu khiến dữ liệu combo bị mất khi lưu
     comboDetails: { type: String, default: '' },
     comboTotal: { type: Number, default: 0 },

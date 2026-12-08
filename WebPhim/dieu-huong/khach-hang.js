@@ -806,15 +806,32 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
         const grossOrderValue = expectedBaseTotal;
         const finalDiscountAmount = appliedDiscount;
 
+        const movieDocForTicket = await Movie.findById(phimId).select('title showtimes').lean().catch(() => null);
+        let matchedRoom = 'Phòng 1';
+        if (movieDocForTicket && Array.isArray(movieDocForTicket.showtimes)) {
+            const stMatch = movieDocForTicket.showtimes.find(st =>
+                st.cinema === selectedCinema &&
+                st.date === (showDate || new Date().toISOString().split('T')[0]) &&
+                Array.isArray(st.times) && st.times.includes(showTime || '19:30')
+            ) || movieDocForTicket.showtimes.find(st => st.cinema === selectedCinema);
+            if (stMatch && stMatch.room) matchedRoom = stMatch.room;
+        }
+
         let savedTicket;
         try {
             savedTicket = await new Ticket({
+                orderType: 'movie',
                 user: req.session.user._id,
                 movie: phimId,
+                movieTitle: (movieDocForTicket && movieDocForTicket.title) ? movieDocForTicket.title : '',
                 cinema: selectedCinema,
+                room: matchedRoom,
                 showDate: showDate || new Date().toISOString().split('T')[0],
                 showTime: showTime || '19:30',
                 seats: seatList,
+                bookerName: (userInDb && userInDb.hoTen) || (req.session.user && req.session.user.hoTen) || '',
+                bookerPhone: (userInDb && userInDb.soDienThoai) || (req.session.user && req.session.user.soDienThoai) || '',
+                bookerEmail: (userInDb && userInDb.email) || (req.session.user && req.session.user.email) || '',
                 comboDetails: comboDetails || '',
                 comboTotal: safeComboTotal,
                 originalPrice: grossOrderValue,
@@ -1636,13 +1653,20 @@ router.post('/api/dat-bap-nuoc', async (req, res) => {
         }
         const total = Math.max(0, origPrice - discount);
 
+        const fbUser = userId ? await User.findById(userId).select('hoTen soDienThoai email').lean().catch(() => null) : null;
         const savedTicket = await new Ticket({
+            orderType: 'concession',
             user: userId,
             movie: null,
+            movieTitle: 'Đơn Bắp Nước F&B',
             cinema: currentCinema,
+            room: 'Quầy F&B',
             showDate: new Date().toISOString().split('T')[0],
             showTime: 'Fast-Track',
             seats: ['Quầy F&B'],
+            bookerName: (fbUser && fbUser.hoTen) || (req.session.user && req.session.user.hoTen) || '',
+            bookerPhone: (fbUser && fbUser.soDienThoai) || (req.session.user && req.session.user.soDienThoai) || '',
+            bookerEmail: (fbUser && fbUser.email) || (req.session.user && req.session.user.email) || '',
             comboDetails: comboDetails || 'Combo Bắp Nước Online',
             comboTotal: origPrice,
             originalPrice: origPrice,

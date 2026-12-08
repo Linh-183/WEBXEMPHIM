@@ -80,11 +80,14 @@
         <% if (typeof tickets !== 'undefined' && tickets && tickets.length > 0) { %>
           <% tickets.forEach(function(t) { 
               const code = 'CNE-' + t._id.toString().slice(-6).toUpperCase();
-              const custName = (t.user && t.user.hoTen) ? t.user.hoTen : 'Khách vãng lai';
-              const custPhone = (t.user && t.user.soDienThoai) ? t.user.soDienThoai : '---';
-              const movieTitle = (t.movie && t.movie.title) ? t.movie.title : 'Phim chiếu rạp';
+              const isConcession = t.orderType === 'concession' || !t.movie || (Array.isArray(t.seats) && t.seats.includes('Quầy F&B'));
+              const custName = t.bookerName || (t.user && t.user.hoTen) || 'Khách vãng lai';
+              const custPhone = t.bookerPhone || (t.user && t.user.soDienThoai) || '---';
+              const movieTitle = isConcession
+                ? (t.comboDetails || 'Đơn Bắp Nước F&B')
+                : (t.movieTitle || (t.movie && t.movie.title) || 'Phim chiếu rạp');
               const cinemaName = t.cinema || 'CGV Kim Cúc Plaza';
-              const seatList = (t.seats && t.seats.length > 0) ? t.seats.join(', ') : 'Chưa xếp ghế';
+              const seatList = isConcession ? 'Nhận tại Quầy F&B' : ((t.seats && t.seats.length > 0) ? t.seats.join(', ') : 'Chưa xếp ghế');
               const searchStr = (code + ' ' + custName + ' ' + movieTitle + ' ' + cinemaName).toLowerCase();
               const txCreatedYmd = t.createdAt ? new Date(t.createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }) : (t.date || '');
           %>
@@ -95,8 +98,11 @@
                 <span class="text-[11px] font-['JetBrains_Mono'] text-[#7A7E8B]"><%= custPhone %></span>
               </td>
               <td class="py-3.5 px-4">
+                <span class="inline-block px-1.5 py-0.5 text-[9px] font-['JetBrains_Mono'] font-bold uppercase mb-0.5 <%= isConcession ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#FEE2E2] text-[#BA2D27]' %>">
+                  <%= isConcession ? 'BẮP NƯỚC F&B' : 'VÉ XEM PHIM' %>
+                </span>
                 <span class="font-bold text-[#121316] block"><%= movieTitle %></span>
-                <span class="text-[11px] text-[#7A7E8B]"><%= cinemaName %></span>
+                <span class="text-[11px] text-[#7A7E8B]"><%= cinemaName %><%= (!isConcession && t.room) ? ' • ' + t.room : '' %></span>
               </td>
               <td class="py-3.5 px-4 font-['JetBrains_Mono']">
                 <span class="text-[#121316] block"><%= t.showTime || '19:30' %> • <%= t.showDate || (t.createdAt ? new Date(t.createdAt).toLocaleDateString('vi-VN') : 'Hôm nay') %></span>
