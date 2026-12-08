@@ -155,14 +155,17 @@ router.get('/phim', async (req, res) => {
             return obj;
         });
 
-        const topViewedIds = new Set(
-            [...movies]
-                .filter(m => m.totalViews > 0)
-                .sort((a, b) => b.totalViews - a.totalViews)
-                .slice(0, 3)
-                .map(m => String(m._id))
-        );
-        movies.forEach(m => { m.isMostViewed = topViewedIds.has(String(m._id)); });
+        const topViewedList = [...movies]
+            .filter(m => m.totalViews > 0 && m.status !== 'SapChieu')
+            .sort((a, b) => b.totalViews - a.totalViews)
+            .slice(0, 3);
+        const rankMap = new Map(topViewedList.map((m, i) => [String(m._id), i + 1]));
+        const topViewedIds = new Set(rankMap.keys());
+        movies.forEach(m => {
+            const idStr = String(m._id);
+            m.isMostViewed = topViewedIds.has(idStr);
+            m.rank = rankMap.get(idStr) || null;
+        });
 
         if (currentSort === 'trending') {
             movies.sort((a, b) => (b.recentViews - a.recentViews) || (b.totalViews - a.totalViews));
