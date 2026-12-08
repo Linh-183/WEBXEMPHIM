@@ -777,8 +777,17 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
                 v.minOrderValue = 0;
                 v.applicableTo = 'movie';
             }
-            const hasUsed = (userInDb && Array.isArray(userInDb.usedVouchers) && userInDb.usedVouchers.includes(upperCode))
-                || await Ticket.exists({ user: req.session.user._id, voucherCode: upperCode });
+            let hasUsed = false;
+            if (isFS) {
+                const waveQuery = { user: req.session.user._id, voucherCode: upperCode };
+                if (v.flashStartTime && v.flashEndTime) {
+                    waveQuery.createdAt = { $gte: new Date(v.flashStartTime), $lte: new Date(v.flashEndTime) };
+                }
+                hasUsed = Boolean(await Ticket.exists(waveQuery));
+            } else {
+                hasUsed = (userInDb && Array.isArray(userInDb.usedVouchers) && userInDb.usedVouchers.includes(upperCode))
+                    || Boolean(await Ticket.exists({ user: req.session.user._id, voucherCode: upperCode }));
+            }
 
             if (hasUsed) {
                 await releaseProcessingLocks();
@@ -1039,12 +1048,28 @@ router.get('/flash-sale', async (req, res) => {
             : { savedVouchers: [], usedVoucherCodes: [] };
         const savedVoucherCodes = (userVoucherInfo.savedVouchers || []).map(v => String(v.code || '').trim().toUpperCase()).filter(Boolean);
 
+        // Kiểm tra theo từng đợt Flash Sale hiện tại (1 tài khoản / 1 vé trong mỗi đợt)
+        const currentWaveUsedIds = [];
+        if (req.session.user && req.session.user._id && activeSales.length > 0) {
+            for (const s of activeSales) {
+                const sCode = String(s.voucherCode || '').trim().toUpperCase();
+                if (!sCode) continue;
+                const usedInWave = await Ticket.exists({
+                    user: req.session.user._id,
+                    voucherCode: sCode,
+                    createdAt: { $gte: new Date(s.startTime), $lte: new Date(s.endTime) }
+                });
+                if (usedInWave) currentWaveUsedIds.push(String(s._id));
+            }
+        }
+
         res.render('trangflashsale', {
             user: req.session.user || null,
             activeSales,
             upcomingSales,
             savedVoucherCodes,
             usedVoucherCodes: userVoucherInfo.usedVoucherCodes || [],
+            currentWaveUsedIds,
             title: 'Khung Giờ Vàng Flash Sale — CineGo'
         });
     } catch (err) {

@@ -50,7 +50,7 @@
           <% 
             const isConcessionOnly = !ticket.movie || (ticket.seats && (Array.isArray(ticket.seats) ? ticket.seats.includes('Quầy F&B') : ticket.seats === 'Quầy F&B'));
             const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
-            let isUpcoming = (ticket.showDate && ticket.showDate >= todayStr);
+            let isUpcoming = (!isConcessionOnly && ticket.showDate && ticket.showDate >= todayStr);
             let isPast = (ticket.showDate && ticket.showDate < todayStr);
             let countdownText = '';
             if (!isConcessionOnly && ticket.showDate) {

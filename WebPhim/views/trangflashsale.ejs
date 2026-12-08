@@ -84,7 +84,7 @@
                   </a>
                 <% } else { 
                     const sCodeUpper = String(sale.voucherCode || '').trim().toUpperCase();
-                    const isUsedByUser = (typeof usedVoucherCodes !== 'undefined' && Array.isArray(usedVoucherCodes) && usedVoucherCodes.includes(sCodeUpper));
+                    const isUsedByUser = (typeof currentWaveUsedIds !== 'undefined' && Array.isArray(currentWaveUsedIds) && currentWaveUsedIds.includes(String(sale._id)));
                     const isSavedByUser = (typeof savedVoucherCodes !== 'undefined' && Array.isArray(savedVoucherCodes) && savedVoucherCodes.includes(sCodeUpper));
                 %>
                   <% if (isUsedByUser) { %>
