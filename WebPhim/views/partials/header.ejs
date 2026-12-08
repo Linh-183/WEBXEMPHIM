@@ -753,9 +753,9 @@
       }
     };
 
-    window.clearHeaderCart = function() {
+    window.clearHeaderCart = function(silent) {
       window.saveCinegoCart({ ticket: null, concessions: [] });
-      if (window.cinegoToast) window.cinegoToast.success('Đã làm trống giỏ hàng.');
+      if (!silent && window.cinegoToast) window.cinegoToast.success('Đã làm trống giỏ hàng.');
     };
 
     window.proceedHeaderCartCheckout = function() {

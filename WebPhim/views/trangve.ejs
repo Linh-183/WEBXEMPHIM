@@ -158,7 +158,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     try {
       if (typeof window.clearHeaderCart === 'function') {
-        window.clearHeaderCart();
+        window.clearHeaderCart(true);
       } else {
         localStorage.removeItem('cinego_cart');
       }
