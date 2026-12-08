@@ -123,7 +123,7 @@ router.get('/phim', async (req, res) => {
         );
 
         const currentStatus = req.query.status;
-        const currentSort = req.query.sort || 'newest';
+        const currentSort = req.query.sort || 'popular';
         const query = (!currentStatus || currentStatus === 'TatCa') ? {} : { status: currentStatus };
         const rawMovies = await Movie.find(query).sort({ createdAt: -1 });
 
@@ -167,12 +167,27 @@ router.get('/phim', async (req, res) => {
             m.rank = rankMap.get(idStr) || null;
         });
 
-        if (currentSort === 'trending') {
+        if (currentStatus === 'SapChieu') {
+            movies.sort((a, b) => new Date(a.releaseDate || 0) - new Date(b.releaseDate || 0));
+        } else if (currentSort === 'trending') {
             movies.sort((a, b) => (b.recentViews - a.recentViews) || (b.totalViews - a.totalViews));
         } else if (currentSort === 'hot') {
             movies.sort((a, b) => (Number(b.isHot) - Number(a.isHot)) || (b.totalViews - a.totalViews));
         } else if (currentSort === 'most-viewed') {
             movies.sort((a, b) => (b.totalViews - a.totalViews));
+        } else if (currentSort === 'newest') {
+            movies.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        } else {
+            // popular (default): No.1 -> No.2 -> No.3 -> DangChieu (newest) -> SapChieu
+            movies.sort((a, b) => {
+                const ra = a.rank || 999;
+                const rb = b.rank || 999;
+                if (ra !== rb) return ra - rb;
+                const sa = a.status === 'SapChieu' ? 1 : 0;
+                const sb = b.status === 'SapChieu' ? 1 : 0;
+                if (sa !== sb) return sa - sb;
+                return (b.totalViews - a.totalViews) || (new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+            });
         }
 
         res.render('trangdanhsachphim', { movies, currentStatus: currentStatus || 'TatCa', currentSort, tuKhoa: '' });

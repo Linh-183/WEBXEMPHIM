@@ -63,10 +63,11 @@
       <!-- Quick Genre, Age & Sort Filters -->
       <div class="flex flex-wrap items-center gap-3 text-xs font-['JetBrains_Mono']">
         <% const st = typeof currentStatus !== 'undefined' ? currentStatus : 'TatCa'; %>
-        <% const srt = typeof currentSort !== 'undefined' ? currentSort : 'newest'; %>
+        <% const srt = typeof currentSort !== 'undefined' ? currentSort : 'popular'; %>
         <div class="flex items-center gap-1.5">
           <span class="text-[#7A7E8B]">Nổi bật:</span>
           <select onchange="window.location.href='/phim?status=<%= st %>&sort=' + this.value" class="bg-white border border-[#E5E0D5] text-xs py-1.5 px-3 text-[#121316] font-medium focus:outline-none focus:border-[#121316]">
+            <option value="popular" <%= srt === 'popular' ? 'selected' : '' %>>Top bán chạy (Mặc định)</option>
             <option value="newest" <%= srt === 'newest' ? 'selected' : '' %>>Vừa mới ra lò</option>
             <option value="trending" <%= srt === 'trending' ? 'selected' : '' %>>Phim Trending</option>
             <option value="hot" <%= srt === 'hot' ? 'selected' : '' %>>Phim Hot</option>
