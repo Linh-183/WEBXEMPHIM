@@ -107,14 +107,23 @@ async function getAvailableMovieVouchersForUser(userId) {
 router.get('/', async (req, res) => {
     try {
         const allShowing = await Movie.find({ status: 'DangChieu' }).sort({ createdAt: -1 });
-        const allCounts = await Ticket.aggregate([
-            { $match: { movie: { $ne: null } } },
-            { $group: { _id: '$movie', count: { $sum: { $max: [1, { $size: { $ifNull: ['$seats', []] } }] } } } }
+        const [allCounts, reviewStats] = await Promise.all([
+            Ticket.aggregate([
+                { $match: { movie: { $ne: null } } },
+                { $group: { _id: '$movie', count: { $sum: { $max: [1, { $size: { $ifNull: ['$seats', []] } }] } } } }
+            ]),
+            Review.aggregate([
+                { $group: { _id: '$movie', avgRating: { $avg: '$rating' }, count: { $sum: 1 } } }
+            ])
         ]);
         const totalMap = new Map(allCounts.map(x => [String(x._id), x.count]));
+        const reviewMap = new Map(reviewStats.map(x => [String(x._id), { avg: Number(x.avgRating || 0).toFixed(1), count: x.count }]));
         let movies = allShowing.map(m => {
             const obj = m.toObject();
             obj.totalViews = totalMap.get(String(m._id)) || 0;
+            const rv = reviewMap.get(String(m._id));
+            obj.avgRating = rv ? rv.avg : null;
+            obj.reviewCount = rv ? rv.count : 0;
             return obj;
         });
         const top3 = [...movies].filter(m => m.totalViews > 0).sort((a, b) => b.totalViews - a.totalViews).slice(0, 3);
@@ -149,7 +158,7 @@ router.get('/phim', async (req, res) => {
         const rawMovies = await Movie.find(query).sort({ createdAt: -1 });
 
         const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-        const [allCounts, recentCounts] = await Promise.all([
+        const [allCounts, recentCounts, reviewStats, rawGenres] = await Promise.all([
             Ticket.aggregate([
                 { $match: { movie: { $ne: null } } },
                 { $group: { _id: '$movie', count: { $sum: { $max: [1, { $size: { $ifNull: ['$seats', []] } }] } } } }
@@ -157,19 +166,36 @@ router.get('/phim', async (req, res) => {
             Ticket.aggregate([
                 { $match: { movie: { $ne: null }, createdAt: { $gte: sevenDaysAgo } } },
                 { $group: { _id: '$movie', count: { $sum: { $max: [1, { $size: { $ifNull: ['$seats', []] } }] } } } }
-            ])
+            ]),
+            Review.aggregate([
+                { $group: { _id: '$movie', avgRating: { $avg: '$rating' }, count: { $sum: 1 } } }
+            ]),
+            Movie.distinct('genre')
         ]);
+
+        const genreSet = new Set();
+        (rawGenres || []).forEach(g => {
+            String(g || '').split(',').forEach(part => {
+                const clean = part.trim();
+                if (clean) genreSet.add(clean);
+            });
+        });
+        const genres = [...genreSet].sort((a, b) => a.localeCompare(b, 'vi'));
 
         const totalMap = new Map(allCounts.map(x => [String(x._id), x.count]));
         const recentMap = new Map(recentCounts.map(x => [String(x._id), x.count]));
+        const reviewMap = new Map(reviewStats.map(x => [String(x._id), { avg: Number(x.avgRating || 0).toFixed(1), count: x.count }]));
 
         let movies = rawMovies.map((m, idx) => {
             const obj = m.toObject();
             const idStr = String(m._id);
             const totalViews = totalMap.get(idStr) || 0;
             const recentViews = recentMap.get(idStr) || 0;
+            const rv = reviewMap.get(idStr);
             obj.totalViews = totalViews;
             obj.recentViews = recentViews;
+            obj.avgRating = rv ? rv.avg : null;
+            obj.reviewCount = rv ? rv.count : 0;
             obj.isNew = idx < 3 || (m.createdAt && m.createdAt >= sevenDaysAgo);
             obj.isTrending = recentViews > 0;
             obj.isHot = (m.originalPrice && m.price && m.originalPrice > m.price) || totalViews >= 3;
@@ -211,7 +237,7 @@ router.get('/phim', async (req, res) => {
             });
         }
 
-        res.render('trangdanhsachphim', { movies, currentStatus: currentStatus || 'TatCa', currentSort, tuKhoa: '' });
+        res.render('trangdanhsachphim', { movies, genres, currentStatus: currentStatus || 'TatCa', currentSort, tuKhoa: '' });
     } catch (error) { res.status(500).send("Lỗi tải danh sách phim"); }
 });
 
@@ -251,6 +277,37 @@ router.get(['/chi-tiet-phim/:id', '/phim/:id'], async (req, res, next) => {
             if (myReview) alreadyReviewed = true;
         }
 
+        // Tính số ghế còn trống theo từng suất chiếu (cinema|date|time)
+        const [seatConfigs, soldByShowtime, lockedByShowtime] = await Promise.all([
+            SeatConfig.find().lean(),
+            Ticket.aggregate([
+                { $match: { movie: phim._id } },
+                { $group: { _id: { cinema: '$cinema', showDate: '$showDate', showTime: '$showTime' }, count: { $sum: { $size: { $ifNull: ['$seats', []] } } } } }
+            ]),
+            SeatLock.aggregate([
+                { $match: { movieId: phim._id } },
+                { $group: { _id: { cinema: '$cinema', showDate: '$showDate', showTime: '$showTime' }, count: { $sum: 1 } } }
+            ])
+        ]);
+
+        const capacityMap = {};
+        seatConfigs.forEach(cfg => {
+            if (!cfg.cinema) return;
+            let total = (cfg.rows || 7) * (cfg.cols || 10);
+            if (Array.isArray(cfg.seatMatrix)) {
+                const activeSeats = cfg.seatMatrix.flat().filter(cell => cell && cell !== 'empty' && cell !== 'aisle').length;
+                if (activeSeats > 0) total = activeSeats;
+            }
+            capacityMap[cfg.cinema] = total;
+        });
+
+        const takenMap = {};
+        [...soldByShowtime, ...lockedByShowtime].forEach(item => {
+            if (!item._id) return;
+            const key = `${item._id.cinema}|${item._id.showDate}|${item._id.showTime}`;
+            takenMap[key] = (takenMap[key] || 0) + (item.count || 0);
+        });
+
         res.render('trangchitietphim', { 
             phim, 
             user: req.session.user || null, 
@@ -259,7 +316,9 @@ router.get(['/chi-tiet-phim/:id', '/phim/:id'], async (req, res, next) => {
             avgRating,
             hasWatched,
             alreadyReviewed,
-            myReview
+            myReview,
+            capacityMap,
+            takenMap
         });
     } catch (error) { next(error); }
 });
@@ -799,6 +858,17 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
                 req.session.user = updatedUser;
                 await new Promise((resolve) => req.session.save(resolve));
             }
+        }
+
+        // Gửi email xác nhận vé điện tử (bất đồng bộ, không chặn chuyển hướng)
+        if (userInDb && userInDb.email) {
+            const movieDoc = await Movie.findById(phimId).select('title').lean().catch(() => null);
+            sendTicketConfirmationEmail(
+                userInDb.email,
+                userInDb.hoTen || 'Quý khách',
+                savedTicket,
+                (movieDoc && movieDoc.title) || 'Vé xem phim CineGo'
+            ).catch(err => console.warn('Gửi email xác nhận vé thất bại:', err.message));
         }
 
         // Chuyển hướng trực tiếp đến trang Thẻ Vé Điện Tử có mã QR CineGo Pass
@@ -2017,20 +2087,7 @@ router.get('/dang-xuat', (req, res) => {
     });
 });
 
-async function sendResetOtpEmail(toEmail, otpCode) {
-    const subject = 'Rạp phim CineGo — Mã xác nhận đặt lại mật khẩu của bạn';
-    const html = `
-        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E5E0D5; background: #FAF8F5;">
-            <h2 style="color: #121316; margin-top: 0;">CINEGO — Khôi phục mật khẩu</h2>
-            <p style="color: #474A54; font-size: 14px;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${toEmail}</strong>.</p>
-            <p style="color: #474A54; font-size: 14px;">Mã xác nhận 6 số của bạn (có hiệu lực trong <strong>15 phút</strong>):</p>
-            <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #BA2D27; background: #FFFFFF; border: 2px solid #121316; padding: 14px; text-align: center; margin: 16px 0;">
-                ${otpCode}
-            </div>
-            <p style="color: #7A7E8B; font-size: 12px;">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>
-        </div>
-    `;
-
+async function sendEmailHtml(toEmail, subject, html) {
     const webhookUrl = (process.env.GOOGLE_MAIL_WEBHOOK_URL || '').trim();
     if (webhookUrl) {
         const resp = await fetch(webhookUrl, {
@@ -2073,6 +2130,44 @@ async function sendResetOtpEmail(toEmail, otpCode) {
         html
     });
     return { sent: true };
+}
+
+async function sendTicketConfirmationEmail(toEmail, bookerName, ticket, movieTitle) {
+    const seatsText = Array.isArray(ticket.seats) && ticket.seats.length > 0 ? ticket.seats.join(', ') : 'Đặt bắp nước';
+    const subject = `CineGo — Xác nhận vé xem phim: ${movieTitle}`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #E5E0D5; background: #FAF8F5;">
+            <h2 style="color: #121316; margin-top: 0;">CINEGO — XÁC NHẬN ĐẶT VÉ THÀNH CÔNG</h2>
+            <p style="color: #474A54; font-size: 14px;">Xin chào <strong>${bookerName}</strong>, đơn vé của bạn đã được thanh toán thành công.</p>
+            <div style="background: #FFFFFF; border: 1px solid #E5E0D5; padding: 16px; margin: 16px 0; font-size: 13px; color: #121316; line-height: 1.7;">
+                <div><strong>Mã vé:</strong> ${ticket._id}</div>
+                <div><strong>Phim:</strong> ${movieTitle}</div>
+                <div><strong>Rạp:</strong> ${ticket.cinema || 'CineGo'}</div>
+                <div><strong>Suất chiếu:</strong> ${ticket.showTime || '--:--'} | ${ticket.showDate || '--'}</div>
+                <div><strong>Ghế:</strong> ${seatsText}</div>
+                ${ticket.comboDetails ? `<div><strong>Bắp nước:</strong> ${ticket.comboDetails}</div>` : ''}
+                <div><strong>Tổng thanh toán:</strong> <span style="color: #BA2D27; font-weight: bold;">${(ticket.totalPrice || 0).toLocaleString('vi-VN')} đ</span></div>
+            </div>
+            <p style="color: #7A7E8B; font-size: 12px;">Vui lòng mở mục <strong>Vé của tôi</strong> trên CineGo để xem mã QR khi đến rạp.</p>
+        </div>
+    `;
+    return sendEmailHtml(toEmail, subject, html);
+}
+
+async function sendResetOtpEmail(toEmail, otpCode) {
+    const subject = 'Rạp phim CineGo — Mã xác nhận đặt lại mật khẩu của bạn';
+    const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E5E0D5; background: #FAF8F5;">
+            <h2 style="color: #121316; margin-top: 0;">CINEGO — Khôi phục mật khẩu</h2>
+            <p style="color: #474A54; font-size: 14px;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${toEmail}</strong>.</p>
+            <p style="color: #474A54; font-size: 14px;">Mã xác nhận 6 số của bạn (có hiệu lực trong <strong>15 phút</strong>):</p>
+            <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #BA2D27; background: #FFFFFF; border: 2px solid #121316; padding: 14px; text-align: center; margin: 16px 0;">
+                ${otpCode}
+            </div>
+            <p style="color: #7A7E8B; font-size: 12px;">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>
+        </div>
+    `;
+    return sendEmailHtml(toEmail, subject, html);
 }
 
 router.post('/quen-mat-khau', async (req, res) => {

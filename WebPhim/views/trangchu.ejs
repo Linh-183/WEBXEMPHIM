@@ -219,9 +219,16 @@
                 </div>
 
                 <div class="p-5 space-y-2">
-                  <span class="text-[10px] font-['JetBrains_Mono'] text-[#A6853B] uppercase font-bold block">
-                    <%= m.genre || 'Hành Động, Kịch Tính' %>
-                  </span>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-['JetBrains_Mono'] text-[#A6853B] uppercase font-bold truncate">
+                      <%= m.genre || 'Hành Động, Kịch Tính' %>
+                    </span>
+                    <% if (m.avgRating) { %>
+                      <span class="text-[11px] font-['JetBrains_Mono'] text-[#D97706] font-bold shrink-0">
+                        ★ <%= m.avgRating %> <span class="text-[#7A7E8B] font-normal">(<%= m.reviewCount %>)</span>
+                      </span>
+                    <% } %>
+                  </div>
                   <h3 class="font-serif text-lg font-bold text-[#121316] leading-snug group-hover:text-[#BA2D27] transition-colors">
                     <a href="/chi-tiet-phim/<%= m._id %>"><%= m.title %></a>
                   </h3>

@@ -443,6 +443,9 @@
     }
   }
 
+  const seatCapacityMap = <%- JSON.stringify(typeof capacityMap !== 'undefined' ? capacityMap : {}) %>;
+  const seatTakenMap = <%- JSON.stringify(typeof takenMap !== 'undefined' ? takenMap : {}) %>;
+
   function updateDetailShowtimesDisplay() {
     const isToday = (activeDetailDate === todayDetailIso);
     const now = new Date();
@@ -460,6 +463,10 @@
       const m = parseInt(mStr, 10);
       const isPast = isToday && (h < nowH || (h === nowH && m <= nowM));
 
+      const totalSeats = seatCapacityMap[cin] || 70;
+      const takenSeats = seatTakenMap[`${cin}|${activeDetailDate}|${time}`] || 0;
+      const availSeats = Math.max(0, totalSeats - takenSeats);
+
       const tagEl = el.querySelector('.detail-tag');
 
       if (isPast) {
@@ -475,10 +482,10 @@
         el.className = 'detail-showtime-btn px-4 py-2.5 bg-[#FAF8F5] border border-[#E5E0D5] hover:border-[#BA2D27] hover:bg-[#BA2D27] hover:text-white transition-all text-xs font-[\'JetBrains_Mono\'] font-bold text-[#121316] text-center min-w-[90px]';
         el.href = `/dat-ve/<%= phim._id %>?cinema=${encodeURIComponent(cin)}&date=${activeDetailDate}&time=${time}`;
         el.style.pointerEvents = 'auto';
-        el.title = `Đặt vé suất ${time} ngày ${activeDetailDate}`;
+        el.title = `Đặt vé suất ${time} ngày ${activeDetailDate} (còn ${availSeats}/${totalSeats} ghế)`;
         if (tagEl) {
-          tagEl.className = 'detail-tag block text-[9px] font-normal opacity-70';
-          tagEl.innerText = tag;
+          tagEl.className = 'detail-tag block text-[9px] font-normal opacity-75';
+          tagEl.innerText = `${tag} · còn ${availSeats}/${totalSeats}`;
         }
       }
     });

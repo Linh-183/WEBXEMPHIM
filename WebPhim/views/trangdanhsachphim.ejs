@@ -80,11 +80,10 @@
           <span class="text-[#7A7E8B]">Thể loại:</span>
           <select id="genre-filter" onchange="applyClientFilters()" class="bg-white border border-[#E5E0D5] text-xs py-1.5 px-3 text-[#121316] font-medium focus:outline-none focus:border-[#121316]">
             <option value="all">Tất cả thể loại</option>
-            <option value="Hành Động">Hành Động</option>
-            <option value="Khoa Học Viễn Tưởng">Khoa Học Viễn Tưởng</option>
-            <option value="Hoạt Hình">Hoạt Hình</option>
-            <option value="Tâm Lý">Tâm Lý</option>
-            <option value="Kinh Dị">Kinh Dị</option>
+            <% const genreOptions = (typeof genres !== 'undefined' && Array.isArray(genres) && genres.length > 0) ? genres : ['Hành Động', 'Khoa Học Viễn Tưởng', 'Hoạt Hình', 'Tâm Lý', 'Kinh Dị']; %>
+            <% genreOptions.forEach(function(g) { %>
+              <option value="<%= g %>"><%= g %></option>
+            <% }); %>
           </select>
         </div>
 
@@ -206,8 +205,11 @@
                 <h3 class="font-serif text-2xl font-bold text-[#121316] leading-tight group-hover:text-[#BA2D27] transition-colors">
                   <a href="/phim/<%= movie._id %>"><%= movie.title %></a>
                 </h3>
-                <div class="text-[11px] font-['JetBrains_Mono'] text-[#7A7E8B]">
-                  Đạo diễn: <span class="text-[#121316]"><%= movie.director || 'Chưa cập nhật' %></span>
+                <div class="text-[11px] font-['JetBrains_Mono'] text-[#7A7E8B] flex items-center justify-between gap-2">
+                  <span class="truncate">Đạo diễn: <span class="text-[#121316]"><%= movie.director || 'Chưa cập nhật' %></span></span>
+                  <% if (movie.avgRating) { %>
+                    <span class="shrink-0 text-[#D97706] font-bold">★ <%= movie.avgRating %> <span class="text-[#7A7E8B] font-normal">(<%= movie.reviewCount %>)</span></span>
+                  <% } %>
                 </div>
               </div>
             </div>
