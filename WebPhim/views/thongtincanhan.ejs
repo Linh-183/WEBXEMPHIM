@@ -140,7 +140,58 @@
           </div>
 
           <!-- Points Redemption Options (Chỉ mở khi có tối thiểu 500 điểm thưởng) -->
-          <% const userPts = (user && typeof user.diemTichLuy === 'number') ? user.diemTichLuy : 0; %>
+          <%
+            const userPts = (user && typeof user.diemTichLuy === 'number') ? user.diemTichLuy : 0;
+            const nextTierInfo = userPts >= 1000
+              ? { label: 'Đã đạt hạng cao nhất (Kim Cương)', pct: 100, need: 0 }
+              : userPts >= 600
+                ? { label: 'Lên hạng Kim Cương (1.000đ)', pct: Math.min(100, Math.round((userPts / 1000) * 100)), need: 1000 - userPts }
+                : userPts >= 300
+                  ? { label: 'Lên hạng Vàng (600đ)', pct: Math.min(100, Math.round((userPts / 600) * 100)), need: 600 - userPts }
+                  : { label: 'Lên hạng Bạc (300đ)', pct: Math.min(100, Math.round((userPts / 300) * 100)), need: 300 - userPts };
+            const ptLogs = (user && Array.isArray(user.pointHistory)) ? [...user.pointHistory].reverse().slice(0, 6) : [];
+            const savedMovies = (user && Array.isArray(user.watchlist)) ? user.watchlist.filter(m => m && m.title) : [];
+          %>
+          <div class="pt-3 space-y-2 border-t border-[#E5E0D5]">
+            <div class="flex items-center justify-between text-[10px] font-['JetBrains_Mono']">
+              <span class="font-bold text-[#121316] uppercase"><%= nextTierInfo.label %></span>
+              <% if (nextTierInfo.need > 0) { %>
+                <span class="text-[#BA2D27] font-bold">Còn thiếu <%= nextTierInfo.need %> điểm</span>
+              <% } %>
+            </div>
+            <div class="w-full h-2 bg-[#E5E0D5] overflow-hidden">
+              <div class="h-full bg-[#BA2D27] transition-all" style="width: <%= nextTierInfo.pct %>%"></div>
+            </div>
+          </div>
+
+          <% if (ptLogs.length > 0) { %>
+            <div class="pt-3 space-y-1.5 border-t border-[#E5E0D5]">
+              <span class="block text-[10px] font-bold text-[#7A7E8B] uppercase tracking-wider font-['JetBrains_Mono']">BIẾN ĐỘNG ĐIỂM GẦN ĐÂY:</span>
+              <div class="max-h-36 overflow-y-auto divide-y divide-[#E5E0D5] border border-[#E5E0D5] bg-[#FAF8F5] text-[11px] font-['JetBrains_Mono']">
+                <% ptLogs.forEach(function(lg) { %>
+                  <div class="px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span class="text-[#121316] truncate"><%= lg.description || (lg.type === 'earn' ? 'Cộng điểm đặt vé' : 'Đổi voucher') %></span>
+                    <strong class="<%= lg.type === 'earn' ? 'text-[#15803D]' : 'text-[#BA2D27]' %> shrink-0"><%= lg.type === 'earn' ? '+' : '-' %><%= lg.points %></strong>
+                  </div>
+                <% }); %>
+              </div>
+            </div>
+          <% } %>
+
+          <% if (savedMovies.length > 0) { %>
+            <div class="pt-3 space-y-1.5 border-t border-[#E5E0D5]">
+              <span class="block text-[10px] font-bold text-[#7A7E8B] uppercase tracking-wider font-['JetBrains_Mono']">PHIM SẮP CHIẾU ĐANG QUAN TÂM (<%= savedMovies.length %>):</span>
+              <div class="space-y-1.5">
+                <% savedMovies.forEach(function(wm) { %>
+                  <a href="/phim/<%= wm._id %>" class="flex items-center justify-between p-2 bg-[#FAF8F5] border border-[#E5E0D5] hover:border-[#121316] text-xs font-semibold text-[#121316]">
+                    <span class="truncate"><%= wm.title %></span>
+                    <span class="text-[10px] font-['JetBrains_Mono'] text-[#BA2D27] shrink-0">Xem →</span>
+                  </a>
+                <% }); %>
+              </div>
+            </div>
+          <% } %>
+
           <div class="pt-4 space-y-2">
             <span class="block text-[10px] font-bold text-[#7A7E8B] uppercase tracking-wider font-['JetBrains_Mono']">
               ĐỔI ĐIỂM NHẬN VOUCHER ƯU ĐÃI:

@@ -113,6 +113,14 @@
               <span class="material-symbols-outlined text-base">share</span>
               <span>Chia Sẻ</span>
             </button>
+            <% if (phim.status === 'SapChieu') { %>
+              <button type="button"
+                      onclick="toggleDetailWatchlist('<%= phim._id %>', this)"
+                      class="btn-editorial-secondary <%= (typeof isWatchlisted !== 'undefined' && isWatchlisted) ? '!bg-[#BA2D27] !border-[#BA2D27] !text-white' : '!border-white/30 !text-white hover:!bg-white hover:!text-[#0E1015]' %>">
+                <span class="material-symbols-outlined text-base">bookmark</span>
+                <span><%= (typeof isWatchlisted !== 'undefined' && isWatchlisted) ? 'Đã quan tâm' : 'Quan tâm phim' %></span>
+              </button>
+            <% } %>
           </div>
 
         </div>
@@ -583,6 +591,25 @@
         btn.innerText = 'GỬI ĐÁNH GIÁ ĐIỆN ẢNH';
       }
     }
+  }
+
+  async function toggleDetailWatchlist(movieId, btn) {
+    try {
+      const resp = await fetch('/api/quan-tam-phim/' + movieId, { method: 'POST' });
+      const data = await resp.json();
+      if (data.requireLogin) {
+        if (window.cinegoToast) window.cinegoToast.warning(data.error);
+        setTimeout(() => { window.location.href = '/dang-nhap'; }, 600);
+        return;
+      }
+      if (data.success && btn) {
+        const span = btn.querySelector('span:last-child');
+        if (span) span.innerText = data.saved ? 'Đã quan tâm' : 'Quan tâm phim';
+        btn.className = data.saved
+          ? 'btn-editorial-secondary !bg-[#BA2D27] !border-[#BA2D27] !text-white'
+          : 'btn-editorial-secondary !border-white/30 !text-white hover:!bg-white hover:!text-[#0E1015]';
+      }
+    } catch (_) {}
   }
 </script>
 

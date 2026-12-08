@@ -259,6 +259,14 @@
                 <input type="radio" name="concessionPayment" value="momo" class="accent-[#BA2D27]" />
                 <span>Ví MoMo</span>
               </label>
+              <label class="concession-payment-card p-2.5 bg-white border border-[#E5E0D5] hover:border-[#121316] flex items-center gap-2 cursor-pointer text-[11px] transition-all has-[:checked]:border-2 has-[:checked]:border-[#121316] has-[:checked]:bg-[#FAF8F5]">
+                <input type="radio" name="concessionPayment" value="zalopay" class="accent-[#BA2D27]" />
+                <span>ZaloPay</span>
+              </label>
+              <label class="concession-payment-card p-2.5 bg-white border border-[#E5E0D5] hover:border-[#121316] flex items-center gap-2 cursor-pointer text-[11px] transition-all has-[:checked]:border-2 has-[:checked]:border-[#121316] has-[:checked]:bg-[#FAF8F5]">
+                <input type="radio" name="concessionPayment" value="atm" class="accent-[#BA2D27]" />
+                <span>Thẻ ATM / Visa</span>
+              </label>
             </div>
           </div>
 
@@ -658,6 +666,9 @@
 
     const finalTotal = Math.max(0, subtotal - discount);
 
+    const pmChecked = document.querySelector('input[name="concessionPayment"]:checked');
+    const selectedPaymentMethod = pmChecked ? pmChecked.value : 'vietqr';
+
     // Đồng bộ đơn hàng bắp nước lên MongoDB Backend
     fetch('/api/dat-bap-nuoc', {
       method: 'POST',
@@ -670,7 +681,8 @@
         originalPrice: subtotal,
         discountAmount: discount,
         voucherCode: voucherCode,
-        totalAmount: finalTotal
+        totalAmount: finalTotal,
+        paymentMethod: selectedPaymentMethod
       })
     }).then(res => res.json()).then(data => {
       if (data.requireLogin) {

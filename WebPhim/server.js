@@ -5,6 +5,8 @@ const mongoose = require('mongoose');
 const path = require('path');
 const session = require('express-session');
 const cron = require('node-cron');
+const http = require('http');
+const { Server } = require('socket.io');
 
 // Khai báo các Model cần thiết cho Cron Job
 const Movie = require('./models/Movie');
@@ -277,8 +279,20 @@ cron.schedule('0 0 * * *', async () => {
 });
 
 // ==========================================
-// 7. KHỞI CHẠY MÁY CHỦ
+// 7. KHỞI CHẠY MÁY CHỦ & SOCKET.IO REAL-TIME
 // ==========================================
-app.listen(PORT, '0.0.0.0', () => {
+const server = http.createServer(app);
+const io = new Server(server);
+app.set('io', io);
+
+io.on('connection', (socket) => {
+    socket.on('join-showtime', (roomKey) => {
+        if (roomKey && typeof roomKey === 'string') {
+            socket.join(roomKey);
+        }
+    });
+});
+
+server.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Server CineGo đang chạy tại http://0.0.0.0:${PORT}`);
 }); 

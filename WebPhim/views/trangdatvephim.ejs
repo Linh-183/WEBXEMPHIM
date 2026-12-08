@@ -607,6 +607,7 @@
 
 <%- include('partials/footer') %>
 
+<script src="/socket.io/socket.io.js"></script>
 <script>
   // Dữ liệu suất chiếu từ server
   const rawShowtimes = <%- JSON.stringify((typeof phim !== 'undefined' && phim && phim.showtimes) ? phim.showtimes : []) %>;
@@ -801,6 +802,7 @@
           el.classList.add('seat-free');
           selectedSeats = selectedSeats.filter(s => s.code !== seatCode);
           seatTotal -= price;
+          syncSeatRealtime(seatCode, 'release');
         } else {
           if (selectedSeats.length >= 8) {
             if (window.cinegoToast) window.cinegoToast.warning('Bạn chỉ được chọn tối đa 8 ghế cho 1 lần đặt!');
@@ -811,6 +813,7 @@
           el.classList.add('seat-selected');
           selectedSeats.push({ code: seatCode, price, type });
           seatTotal += price;
+          syncSeatRealtime(seatCode, 'hold');
         }
 
         if (seatTotal < 0) seatTotal = 0;
@@ -831,6 +834,7 @@
       selectedSeats.splice(idx, 1);
     }
     if (seatTotal < 0) seatTotal = 0;
+    syncSeatRealtime(code, 'release');
     updateBottomSummary();
   }
 
@@ -985,9 +989,15 @@
           el.innerText = '✕';
           el.title = 'Ghế này đã được mua';
         } else if (heldList.includes(code)) {
-          el.className = 'seat-unit seat-held';
-          el.innerText = '⌛';
-          el.title = 'Ghế đang được giữ chỗ';
+          const isMine = selectedSeats.some(s => s.code === code);
+          if (isMine) {
+            el.className = 'seat-unit seat-selected';
+            el.innerText = code.includes('-') ? code : code.replace(/^[A-Za-z]+/, '');
+          } else {
+            el.className = 'seat-unit seat-held';
+            el.innerText = '⌛';
+            el.title = 'Ghế đang được giữ chỗ';
+          }
         } else {
           const type = el.getAttribute('data-type') || 'standard';
           const isSelected = selectedSeats.some(s => s.code === code);
@@ -1006,11 +1016,52 @@
     }
   }
 
+  let cinegoSocket = null;
+  function joinShowtimeRoom() {
+    if (!cinegoSocket || !selectedTime) return;
+    const roomKey = `${currentMovieId}|${String(selectedCinema || '').trim().toLowerCase()}|${selectedDate}|${selectedTime}`;
+    cinegoSocket.emit('join-showtime', roomKey);
+  }
+
+  async function syncSeatRealtime(seatCode, action) {
+    if (!selectedTime || !seatCode) return;
+    try {
+      const resp = await fetch('/api/chon-ghe-realtime', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          movieId: currentMovieId,
+          cinema: selectedCinema,
+          showDate: selectedDate,
+          showTime: selectedTime,
+          seat: seatCode,
+          action
+        })
+      });
+      if (resp.status === 409 && action === 'hold') {
+        const d = await resp.json().catch(() => ({}));
+        if (window.cinegoToast) window.cinegoToast.warning(d.message || 'Ghế vừa có người khác chọn!');
+        selectedSeats = selectedSeats.filter(s => s.code !== seatCode);
+        refreshSeatsView();
+        updateBottomSummary();
+      }
+    } catch (_) {}
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     setupSeatInteractions();
     renderTimeOptions();
     updateBottomSummary();
-    setInterval(refreshSeatsView, 10000);
+    if (typeof io === 'function') {
+      cinegoSocket = io();
+      joinShowtimeRoom();
+      cinegoSocket.on('seat-updated', (payload) => {
+        if (!payload || (payload.showTime === selectedTime && payload.showDate === selectedDate)) {
+          refreshSeatsView();
+        }
+      });
+    }
+    setInterval(() => { joinShowtimeRoom(); refreshSeatsView(); }, 10000);
     window.addEventListener('pageshow', refreshSeatsView);
 
     // Ràng buộc bảo vệ: Bắt buộc đăng nhập khi bấm xác nhận thanh toán vé & bắp nước

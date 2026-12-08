@@ -270,6 +270,47 @@
 
   </div>
 
+  <!-- SECTION: TOP COMBO F&B BÁN CHẠY & CẢNH BÁO TỒN KHO -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-6 bg-white border border-[#E5E0D5] p-4 space-y-3 shadow-sm">
+      <div class="flex items-center justify-between border-b border-[#E5E0D5] pb-2">
+        <h2 class="font-['Plus_Jakarta_Sans'] text-sm font-bold text-[#121316]">Top Combo F&amp;B Bán Chạy</h2>
+        <a href="/admin/combo" class="text-xs text-[#BA2D27] hover:underline font-['JetBrains_Mono'] font-bold">Quản Lý F&amp;B</a>
+      </div>
+      <div class="space-y-2">
+        <% if (typeof topCombos !== 'undefined' && topCombos.length > 0) { %>
+          <% topCombos.forEach((cb, i) => { %>
+            <div class="p-2 bg-[#FAF8F5] border border-[#E5E0D5] flex items-center justify-between text-xs font-['JetBrains_Mono']">
+              <span class="font-bold text-[#121316]"><span class="text-[#BA2D27] mr-2">0<%= i + 1 %></span><%= cb.name %></span>
+              <span class="font-bold text-[#15803D]"><%= cb.qty %> phần</span>
+            </div>
+          <% }); %>
+        <% } else { %>
+          <div class="p-4 text-center text-xs text-[#7A7E8B] font-['JetBrains_Mono']">Chưa có dữ liệu bán combo F&amp;B.</div>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="lg:col-span-6 bg-white border border-[#E5E0D5] p-4 space-y-3 shadow-sm">
+      <div class="flex items-center justify-between border-b border-[#E5E0D5] pb-2">
+        <h2 class="font-['Plus_Jakarta_Sans'] text-sm font-bold text-[#121316]">Cảnh Báo Tồn Kho Bắp Nước (≤ 20)</h2>
+        <a href="/admin/combo" class="text-xs text-[#BA2D27] hover:underline font-['JetBrains_Mono'] font-bold">Nhập Kho</a>
+      </div>
+      <div class="space-y-2">
+        <% if (typeof lowStockCombos !== 'undefined' && lowStockCombos.length > 0) { %>
+          <% lowStockCombos.forEach(item => { %>
+            <div class="p-2 bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-between text-xs font-['JetBrains_Mono']">
+              <span class="font-bold text-[#121316]"><%= item.name %></span>
+              <span class="font-bold text-[#BA2D27]">Còn <%= item.stock || 0 %></span>
+            </div>
+          <% }); %>
+        <% } else { %>
+          <div class="p-4 text-center text-xs text-[#15803D] font-['JetBrains_Mono']">Tất cả sản phẩm F&amp;B đều đủ tồn kho.</div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
 </main>
 
 <!-- =========================================================================

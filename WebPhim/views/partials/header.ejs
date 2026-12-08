@@ -238,6 +238,70 @@
           </div>
         </div>
 
+        <!-- NOTIFICATION BELL -->
+        <% if (typeof user !== 'undefined' && user) { %>
+          <%
+            const userNotifs = Array.isArray(user.notifications) ? [...user.notifications].reverse().slice(0, 8) : [];
+            if (typeof activeFlashSale !== 'undefined' && activeFlashSale) {
+              userNotifs.unshift({ title: 'Flash Sale đang mở!', message: activeFlashSale.title + ' - Giá chỉ ' + ((activeFlashSale.salePrice || 19000).toLocaleString('vi-VN')) + 'đ', link: '/flash-sale', isRead: false });
+            } else if (typeof upcomingFlashSale !== 'undefined' && upcomingFlashSale) {
+              userNotifs.unshift({ title: 'Flash Sale sắp diễn ra', message: upcomingFlashSale.title, link: '/flash-sale', isRead: false });
+            }
+            const unreadNotifCount = userNotifs.filter(n => !n.isRead).length;
+          %>
+          <div class="relative inline-block text-left" id="headerNotifContainer">
+            <button type="button"
+                    onclick="toggleHeaderNotif(event)"
+                    class="relative flex items-center justify-center p-1.5 sm:py-1.5 sm:px-2 border border-[#E5E0D5] hover:border-[#121316] bg-white text-[#121316] hover:text-[#BA2D27] transition-all cursor-pointer select-none"
+                    title="Thông báo">
+              <span class="material-symbols-outlined text-[19px]">notifications</span>
+              <% if (unreadNotifCount > 0) { %>
+                <span id="headerNotifBadge" class="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 bg-[#BA2D27] text-white text-[9px] font-['JetBrains_Mono'] font-bold rounded-full flex items-center justify-center leading-none shadow-sm"><%= unreadNotifCount %></span>
+              <% } %>
+            </button>
+            <div id="headerNotifMenu" class="hidden absolute right-0 mt-2 w-80 bg-white border border-[#E5E0D5] shadow-xl z-50">
+              <div class="px-4 py-2.5 border-b border-[#E5E0D5] flex items-center justify-between bg-[#FAF8F5]">
+                <span class="font-['JetBrains_Mono'] text-[11px] font-bold uppercase text-[#121316]">Thông báo</span>
+                <button type="button" onclick="markAllNotifsRead()" class="text-[10px] font-['JetBrains_Mono'] text-[#BA2D27] hover:underline font-bold">Đánh dấu đã đọc</button>
+              </div>
+              <div class="max-h-72 overflow-y-auto divide-y divide-[#E5E0D5]">
+                <% if (userNotifs.length > 0) { %>
+                  <% userNotifs.forEach(function(nf) { %>
+                    <a href="<%= nf.link || '/tai-khoan/thong-tin' %>" class="block px-4 py-2.5 hover:bg-[#FAF8F5] transition-colors <%= nf.isRead ? 'opacity-70' : 'bg-[#FFFDF9]' %>">
+                      <div class="text-xs font-bold text-[#121316] flex items-center justify-between gap-2">
+                        <span><%= nf.title %></span>
+                        <% if (!nf.isRead) { %><span class="w-1.5 h-1.5 rounded-full bg-[#BA2D27] shrink-0"></span><% } %>
+                      </div>
+                      <p class="text-[11px] text-[#7A7E8B] mt-0.5 line-clamp-2"><%= nf.message %></p>
+                    </a>
+                  <% }); %>
+                <% } else { %>
+                  <div class="px-4 py-6 text-center text-xs text-[#7A7E8B]">Chưa có thông báo mới.</div>
+                <% } %>
+              </div>
+            </div>
+          </div>
+          <script>
+            function toggleHeaderNotif(e) {
+              if (e) e.stopPropagation();
+              const menu = document.getElementById('headerNotifMenu');
+              if (menu) menu.classList.toggle('hidden');
+            }
+            async function markAllNotifsRead() {
+              try {
+                await fetch('/api/thong-bao/da-doc', { method: 'POST' });
+                const b = document.getElementById('headerNotifBadge');
+                if (b) b.remove();
+              } catch (_) {}
+            }
+            document.addEventListener('click', function(ev) {
+              const box = document.getElementById('headerNotifContainer');
+              const menu = document.getElementById('headerNotifMenu');
+              if (box && menu && !box.contains(ev.target)) menu.classList.add('hidden');
+            });
+          </script>
+        <% } %>
+
         <!-- SHOPPING CART TRIGGER (HÌNH XE ĐẨY CỬA HÀNG CẠNH TÊN USER) -->
         <div class="relative inline-block text-left" id="headerCartContainer">
           <button type="button" 

@@ -49,14 +49,31 @@
         <% tickets.forEach(function(ticket, idx) { %>
           <% 
             const isConcessionOnly = !ticket.movie || (ticket.seats && (Array.isArray(ticket.seats) ? ticket.seats.includes('Quầy F&B') : ticket.seats === 'Quầy F&B'));
-            let todayStr = '';
-            try {
-              todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
-            } catch(e) {
-              todayStr = new Date().toISOString().split('T')[0];
+            const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+            let isUpcoming = (ticket.showDate && ticket.showDate >= todayStr);
+            let isPast = (ticket.showDate && ticket.showDate < todayStr);
+            let countdownText = '';
+            if (!isConcessionOnly && ticket.showDate) {
+              const timePart = (ticket.showTime && /^\d{2}:\d{2}$/.test(ticket.showTime)) ? ticket.showTime : '23:59';
+              const showMs = new Date(`${ticket.showDate}T${timePart}:00+07:00`).getTime();
+              const diffMs = showMs - Date.now();
+              if (!isNaN(showMs)) {
+                if (diffMs <= 0) {
+                  isUpcoming = false;
+                  isPast = true;
+                } else {
+                  isUpcoming = true;
+                  isPast = false;
+                  const totalMins = Math.floor(diffMs / 60000);
+                  const days = Math.floor(totalMins / 1440);
+                  const hrs = Math.floor((totalMins % 1440) / 60);
+                  const mins = totalMins % 60;
+                  countdownText = days > 0
+                    ? `Còn ${days} ngày ${hrs} giờ nữa chiếu`
+                    : (hrs > 0 ? `Còn ${hrs} giờ ${mins} phút nữa chiếu` : `Còn ${mins} phút nữa chiếu`);
+                }
+              }
             }
-            const isUpcoming = (ticket.showDate && ticket.showDate >= todayStr);
-            const isPast = (ticket.showDate && ticket.showDate < todayStr);
           %>
           <div class="ticket-item-card ticket-pass ticket-pass-horizontal p-6 sm:p-8 bg-white border border-[#E5E0D5] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 hover:border-[#121316] transition-all"
                data-type="<%= isConcessionOnly ? 'concession' : 'movie' %>"
@@ -73,6 +90,9 @@
                 </span>
                 <span class="text-[#7A7E8B]">•</span>
                 <span class="text-[#10B981] font-bold">✓ ĐÃ XÁC THỰC</span>
+                <% if (countdownText) { %>
+                  <span class="px-2 py-0.5 bg-[#FEF3C7] text-[#B45309] font-bold">⏱ <%= countdownText %></span>
+                <% } %>
               </div>
 
               <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#121316] leading-tight">

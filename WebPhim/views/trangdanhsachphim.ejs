@@ -208,7 +208,9 @@
                 <div class="text-[11px] font-['JetBrains_Mono'] text-[#7A7E8B] flex items-center justify-between gap-2">
                   <span class="truncate">Đạo diễn: <span class="text-[#121316]"><%= movie.director || 'Chưa cập nhật' %></span></span>
                   <% if (movie.avgRating) { %>
-                    <span class="shrink-0 text-[#D97706] font-bold">★ <%= movie.avgRating %> <span class="text-[#7A7E8B] font-normal">(<%= movie.reviewCount %>)</span></span>
+                    <span class="px-1.5 py-0.5 bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold shrink-0">★ <%= movie.avgRating %> (<%= movie.reviewCount %>)</span>
+                  <% } else { %>
+                    <span class="text-[10px] text-[#A6AAB6] shrink-0">★ Chưa đánh giá</span>
                   <% } %>
                 </div>
               </div>
@@ -216,9 +218,18 @@
 
             <!-- Actions -->
             <div class="pt-4 mt-4 border-t border-[#E5E0D5] flex items-center gap-2">
-              <a href="/dat-ve/<%= movie._id %>" class="btn-editorial-primary text-xs flex-1 !py-2 !px-3 text-center">
-                Đặt Vé
-              </a>
+              <% if (movie.status === 'SapChieu') { %>
+                <% const isSaved = Array.isArray(typeof watchlistIds !== 'undefined' ? watchlistIds : []) && watchlistIds.includes(String(movie._id)); %>
+                <button type="button"
+                        onclick="toggleWatchlist('<%= movie._id %>', this)"
+                        class="text-xs flex-1 !py-2 !px-3 text-center font-bold border transition-colors <%= isSaved ? 'bg-[#BA2D27] text-white border-[#BA2D27]' : 'bg-white text-[#121316] border-[#121316] hover:bg-[#121316] hover:text-white' %>">
+                  <%= isSaved ? '✓ Đã quan tâm' : '+ Quan tâm' %>
+                </button>
+              <% } else { %>
+                <a href="/dat-ve/<%= movie._id %>" class="btn-editorial-primary text-xs flex-1 !py-2 !px-3 text-center">
+                  Đặt Vé
+                </a>
+              <% } %>
               <a href="/phim/<%= movie._id %>" class="btn-editorial-secondary text-xs !py-2 !px-3 text-center whitespace-nowrap">
                 Chi Tiết Phim
               </a>
@@ -267,6 +278,25 @@
         item.classList.add('hidden');
       }
     });
+  }
+
+  async function toggleWatchlist(movieId, btn) {
+    try {
+      const resp = await fetch('/api/quan-tam-phim/' + movieId, { method: 'POST' });
+      const data = await resp.json();
+      if (data.requireLogin) {
+        if (window.cinegoToast) window.cinegoToast.warning(data.error);
+        setTimeout(() => { window.location.href = '/dang-nhap'; }, 600);
+        return;
+      }
+      if (data.success && btn) {
+        btn.innerText = data.saved ? '✓ Đã quan tâm' : '+ Quan tâm';
+        btn.className = data.saved
+          ? 'text-xs flex-1 !py-2 !px-3 text-center font-bold border transition-colors bg-[#BA2D27] text-white border-[#BA2D27]'
+          : 'text-xs flex-1 !py-2 !px-3 text-center font-bold border transition-colors bg-white text-[#121316] border-[#121316] hover:bg-[#121316] hover:text-white';
+        if (window.cinegoToast) window.cinegoToast.success(data.saved ? 'Đã lưu phim vào danh sách quan tâm!' : 'Đã bỏ lưu phim.');
+      }
+    } catch (_) {}
   }
 </script>
 

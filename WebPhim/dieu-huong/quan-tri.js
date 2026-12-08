@@ -203,13 +203,30 @@ router.get('/', async (req, res) => {
             cinemaShare.dcine = 100 - cinemaShare.cgv - cinemaShare.starlight;
         }
 
-        // 7. GIAO DỊCH MỚI NHẤT (POPULATE CHUẨN XÁC VỚI TICKET SCHEMA)
-        const recentTickets = await Ticket.find()
-            .sort({ _id: -1 })
-            .limit(6)
-            .populate('movie', 'title')
-            .populate('user', 'hoTen')
-            .lean();
+        // 7. GIAO DỊCH MỚI NHẤT & THỐNG KÊ F&B / TỒN KHO
+        const [recentTickets, allCombos, comboTickets, comboFoodOrders] = await Promise.all([
+            Ticket.find().sort({ _id: -1 }).limit(6).populate('movie', 'title').populate('user', 'hoTen').lean(),
+            FoodCombo.find().sort({ stock: 1 }).lean(),
+            Ticket.find({ ...dateMatch, comboDetails: { $ne: '' } }).select('comboDetails').lean(),
+            FoodOrder.find(dateMatch).select('comboDetails').lean()
+        ]);
+
+        const comboSoldMap = {};
+        [...comboTickets, ...comboFoodOrders].forEach(ord => {
+            const det = String(ord.comboDetails || '');
+            allCombos.forEach(c => {
+                const escaped = c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const m = det.match(new RegExp(`${escaped}(?:\\s*\\([^)]*\\))?\\s*x(\\d+)`, 'i'));
+                if (m && Number(m[1]) > 0) {
+                    comboSoldMap[c.name] = (comboSoldMap[c.name] || 0) + Number(m[1]);
+                }
+            });
+        });
+        const topCombos = Object.entries(comboSoldMap)
+            .map(([name, qty]) => ({ name, qty }))
+            .sort((a, b) => b.qty - a.qty)
+            .slice(0, 5);
+        const lowStockCombos = allCombos.filter(c => (Number(c.stock) || 0) <= 20).slice(0, 5);
 
         // Truyền toàn bộ sang EJS
         res.render('admin-dashboard', { 
@@ -222,6 +239,8 @@ router.get('/', async (req, res) => {
             }, 
             topMovies,
             recentTickets,
+            topCombos,
+            lowStockCombos,
             chartLabels,
             chartRevenueData,
             chartTicketsData,
