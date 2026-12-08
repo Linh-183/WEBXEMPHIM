@@ -123,9 +123,56 @@ router.get('/phim', async (req, res) => {
         );
 
         const currentStatus = req.query.status;
+        const currentSort = req.query.sort || 'newest';
         const query = (!currentStatus || currentStatus === 'TatCa') ? {} : { status: currentStatus };
-        const movies = await Movie.find(query).sort({ createdAt: -1 });
-        res.render('trangdanhsachphim', { movies: movies, currentStatus: currentStatus || 'TatCa', tuKhoa: '' });
+        const rawMovies = await Movie.find(query).sort({ createdAt: -1 });
+
+        const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        const [allCounts, recentCounts] = await Promise.all([
+            Ticket.aggregate([
+                { $match: { movie: { $ne: null } } },
+                { $group: { _id: '$movie', count: { $sum: { $max: [1, { $size: { $ifNull: ['$seats', []] } }] } } } }
+            ]),
+            Ticket.aggregate([
+                { $match: { movie: { $ne: null }, createdAt: { $gte: sevenDaysAgo } } },
+                { $group: { _id: '$movie', count: { $sum: { $max: [1, { $size: { $ifNull: ['$seats', []] } }] } } } }
+            ])
+        ]);
+
+        const totalMap = new Map(allCounts.map(x => [String(x._id), x.count]));
+        const recentMap = new Map(recentCounts.map(x => [String(x._id), x.count]));
+
+        let movies = rawMovies.map((m, idx) => {
+            const obj = m.toObject();
+            const idStr = String(m._id);
+            const totalViews = totalMap.get(idStr) || 0;
+            const recentViews = recentMap.get(idStr) || 0;
+            obj.totalViews = totalViews;
+            obj.recentViews = recentViews;
+            obj.isNew = idx < 3 || (m.createdAt && m.createdAt >= sevenDaysAgo);
+            obj.isTrending = recentViews > 0;
+            obj.isHot = (m.originalPrice && m.price && m.originalPrice > m.price) || totalViews >= 3;
+            return obj;
+        });
+
+        const topViewedIds = new Set(
+            [...movies]
+                .filter(m => m.totalViews > 0)
+                .sort((a, b) => b.totalViews - a.totalViews)
+                .slice(0, 3)
+                .map(m => String(m._id))
+        );
+        movies.forEach(m => { m.isMostViewed = topViewedIds.has(String(m._id)); });
+
+        if (currentSort === 'trending') {
+            movies.sort((a, b) => (b.recentViews - a.recentViews) || (b.totalViews - a.totalViews));
+        } else if (currentSort === 'hot') {
+            movies.sort((a, b) => (Number(b.isHot) - Number(a.isHot)) || (b.totalViews - a.totalViews));
+        } else if (currentSort === 'most-viewed') {
+            movies.sort((a, b) => (b.totalViews - a.totalViews));
+        }
+
+        res.render('trangdanhsachphim', { movies, currentStatus: currentStatus || 'TatCa', currentSort, tuKhoa: '' });
     } catch (error) { res.status(500).send("Lỗi tải danh sách phim"); }
 });
 

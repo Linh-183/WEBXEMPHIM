@@ -54,9 +54,34 @@
            class="px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors <%= (typeof currentStatus !== 'undefined' && currentStatus === 'DangChieu') ? 'bg-[#121316] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
           Đang Chiếu
         </a>
-        <a href="/phim?status=SapChieu" 
+        <a href="/phim?status=SapChieu&sort=<%= typeof currentSort !== 'undefined' ? currentSort : 'newest' %>" 
            class="px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors <%= (typeof currentStatus !== 'undefined' && currentStatus === 'SapChieu') ? 'bg-[#121316] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
           Sắp Chiếu
+        </a>
+      </div>
+
+      <!-- Sort / Trending Filter Tabs -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-serif text-xs font-bold uppercase tracking-wider text-[#121316] mr-2">
+          Nổi bật:
+        </span>
+        <% const st = typeof currentStatus !== 'undefined' ? currentStatus : 'TatCa'; %>
+        <% const srt = typeof currentSort !== 'undefined' ? currentSort : 'newest'; %>
+        <a href="/phim?status=<%= st %>&sort=newest"
+           class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors <%= srt === 'newest' ? 'bg-[#BA2D27] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
+          Vừa mới ra lò
+        </a>
+        <a href="/phim?status=<%= st %>&sort=trending"
+           class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors <%= srt === 'trending' ? 'bg-[#BA2D27] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
+          Phim Trending
+        </a>
+        <a href="/phim?status=<%= st %>&sort=hot"
+           class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors <%= srt === 'hot' ? 'bg-[#BA2D27] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
+          Phim Hot
+        </a>
+        <a href="/phim?status=<%= st %>&sort=most-viewed"
+           class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors <%= srt === 'most-viewed' ? 'bg-[#BA2D27] text-white' : 'bg-white border border-[#E5E0D5] text-[#474A54] hover:text-[#121316]' %>">
+          Lượt xem nhiều nhất
         </a>
       </div>
 
@@ -138,6 +163,22 @@
                     SẮP CHIẾU
                   </div>
                 <% } %>
+
+                <!-- Highlight Badges on Poster -->
+                <div class="absolute bottom-2.5 left-2.5 flex flex-wrap gap-1 max-w-[65%]">
+                  <% if (movie.isTrending) { %>
+                    <span class="px-1.5 py-0.5 bg-[#BA2D27] text-white font-['JetBrains_Mono'] text-[9px] font-bold uppercase tracking-wider">TRENDING</span>
+                  <% } %>
+                  <% if (movie.isHot) { %>
+                    <span class="px-1.5 py-0.5 bg-[#D97706] text-white font-['JetBrains_Mono'] text-[9px] font-bold uppercase tracking-wider">HOT</span>
+                  <% } %>
+                  <% if (movie.isMostViewed) { %>
+                    <span class="px-1.5 py-0.5 bg-[#121316] text-white font-['JetBrains_Mono'] text-[9px] font-bold uppercase tracking-wider">XEM NHIỀU</span>
+                  <% } %>
+                  <% if (movie.isNew) { %>
+                    <span class="px-1.5 py-0.5 bg-[#15803D] text-white font-['JetBrains_Mono'] text-[9px] font-bold uppercase tracking-wider">MỚI RA LÒ</span>
+                  <% } %>
+                </div>
 
                 <!-- Duration Pill -->
                 <div class="absolute bottom-2.5 right-2.5 px-2 py-0.5 bg-black/70 text-white font-['JetBrains_Mono'] text-[10px]">

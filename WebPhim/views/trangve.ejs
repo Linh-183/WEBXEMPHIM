@@ -90,6 +90,25 @@
         </span>
       </div>
 
+      <%
+        const booker = (typeof ticket !== 'undefined' && ticket && ticket.user) ? ticket.user : (typeof user !== 'undefined' ? user : null);
+      %>
+      <div class="p-3 bg-[#FAF8F5] border border-[#E5E0D5] text-xs font-['JetBrains_Mono'] text-[#474A54] space-y-1">
+        <div class="uppercase text-[10px] text-[#7A7E8B] mb-1">Thông tin người đặt</div>
+        <div class="flex justify-between gap-2">
+          <span>Họ tên:</span>
+          <strong class="text-[#121316] truncate"><%= (booker && booker.hoTen) ? booker.hoTen : '--' %></strong>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span>Số điện thoại:</span>
+          <strong class="text-[#121316]"><%= (booker && booker.soDienThoai) ? booker.soDienThoai : '--' %></strong>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span>Email:</span>
+          <strong class="text-[#121316] truncate"><%= (booker && booker.email) ? booker.email : '--' %></strong>
+        </div>
+      </div>
+
       <!-- Perforated Line -->
       <div class="perforated-line"></div>
 
