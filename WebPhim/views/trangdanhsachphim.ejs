@@ -197,8 +197,11 @@
 
               <!-- Metadata -->
               <div class="space-y-1.5">
-                <div class="text-[10px] font-['JetBrains_Mono'] uppercase tracking-widest text-[#7A7E8B]">
-                  <%= movie.genre || 'Điện ảnh' %>
+                <div class="text-[10px] font-['JetBrains_Mono'] uppercase tracking-widest text-[#7A7E8B] flex items-center justify-between gap-2">
+                  <span class="truncate"><%= movie.genre || 'Điện ảnh' %></span>
+                  <% if (movie.releaseDate) { %>
+                    <span class="shrink-0 text-[#474A54]">KC: <%= new Date(movie.releaseDate).toLocaleDateString('vi-VN') %></span>
+                  <% } %>
                 </div>
                 <h3 class="font-serif text-2xl font-bold text-[#121316] leading-tight group-hover:text-[#BA2D27] transition-colors">
                   <a href="/phim/<%= movie._id %>"><%= movie.title %></a>

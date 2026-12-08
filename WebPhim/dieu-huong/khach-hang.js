@@ -106,7 +106,28 @@ async function getAvailableMovieVouchersForUser(userId) {
 
 router.get('/', async (req, res) => {
     try {
-        const movies = await Movie.find({ status: 'DangChieu' }).sort({ createdAt: -1 }).limit(4);
+        const allShowing = await Movie.find({ status: 'DangChieu' }).sort({ createdAt: -1 });
+        const allCounts = await Ticket.aggregate([
+            { $match: { movie: { $ne: null } } },
+            { $group: { _id: '$movie', count: { $sum: { $max: [1, { $size: { $ifNull: ['$seats', []] } }] } } } }
+        ]);
+        const totalMap = new Map(allCounts.map(x => [String(x._id), x.count]));
+        let movies = allShowing.map(m => {
+            const obj = m.toObject();
+            obj.totalViews = totalMap.get(String(m._id)) || 0;
+            return obj;
+        });
+        const top3 = [...movies].filter(m => m.totalViews > 0).sort((a, b) => b.totalViews - a.totalViews).slice(0, 3);
+        const rankMap = new Map(top3.map((m, i) => [String(m._id), i + 1]));
+        movies.forEach(m => { m.rank = rankMap.get(String(m._id)) || null; });
+        movies.sort((a, b) => {
+            const ra = a.rank || 999;
+            const rb = b.rank || 999;
+            if (ra !== rb) return ra - rb;
+            return (b.totalViews - a.totalViews) || (new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        });
+        movies = movies.slice(0, 4);
+
         const topVouchers = await Voucher.find({ isReward: { $ne: true }, $or: [{ expiryDate: { $gte: new Date() } }, { expiryDate: null }] }).limit(2);
         const combos = await FoodCombo.find({ isActive: true }).sort({ createdAt: -1 }).limit(2);
         res.render('trangchu', { movies, vouchers: topVouchers, combos });

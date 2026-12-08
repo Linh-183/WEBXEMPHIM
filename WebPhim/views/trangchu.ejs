@@ -182,7 +182,18 @@
       <% if (heroList.length > 0) { %>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <% heroList.forEach(function(m, idx) { %>
-            <div class="bg-white border border-[#E5E0D5] flex flex-col justify-between group hover:border-[#121316] transition-all">
+            <%
+              const r = m.rank;
+              const rankClass = r === 1
+                ? 'border-2 border-[#D4AF37] ring-2 ring-[#D4AF37]/30 shadow-lg bg-[#FFFDF5]'
+                : r === 2
+                  ? 'border-2 border-[#94A3B8] ring-2 ring-[#94A3B8]/25 shadow-md bg-[#F8FAFC]'
+                  : r === 3
+                    ? 'border-2 border-[#B45309] ring-2 ring-[#B45309]/25 shadow-md bg-[#FFFBEB]'
+                    : 'bg-white border border-[#E5E0D5] hover:border-[#121316]';
+              const rankBadgeBg = r === 1 ? 'bg-[#D4AF37] text-[#121316]' : r === 2 ? 'bg-[#64748B] text-white' : 'bg-[#B45309] text-white';
+            %>
+            <div class="<%= rankClass %> flex flex-col justify-between group transition-all">
               <div>
                 <div onclick="openMovieDetailModal('<%= m._id %>')"
                      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMovieDetailModal('<%= m._id %>');}"
@@ -190,9 +201,18 @@
                      title="Bấm để xem thông tin chi tiết phim"
                      class="relative aspect-[2/3] bg-[#121316] overflow-hidden cursor-pointer">
                   <img src="<%= m.posterUrl %>" alt="<%= m.title %>" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" />
-                  <span class="absolute top-3 left-3 px-2 py-0.5 bg-[#BA2D27] text-white font-['JetBrains_Mono'] text-[10px] font-bold uppercase">
-                    <%= m.ageRating || 'P' %>
-                  </span>
+                  <% if (r) { %>
+                    <span class="absolute top-2.5 left-2.5 px-3 py-1 <%= rankBadgeBg %> font-['JetBrains_Mono'] text-lg font-black tracking-tight shadow-md z-10">
+                      No.<%= r %>
+                    </span>
+                    <span class="absolute top-12 left-3 px-2 py-0.5 bg-[#BA2D27] text-white font-['JetBrains_Mono'] text-[10px] font-bold uppercase">
+                      <%= m.ageRating || 'P' %>
+                    </span>
+                  <% } else { %>
+                    <span class="absolute top-3 left-3 px-2 py-0.5 bg-[#BA2D27] text-white font-['JetBrains_Mono'] text-[10px] font-bold uppercase">
+                      <%= m.ageRating || 'P' %>
+                    </span>
+                  <% } %>
                   <span class="absolute top-3 right-3 px-2 py-0.5 bg-black/70 text-white font-['JetBrains_Mono'] text-[10px] backdrop-blur-sm">
                     <%= m.duration || 120 %>p
                   </span>
