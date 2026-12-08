@@ -11,6 +11,7 @@ const ticketSchema = new mongoose.Schema({
     showDate: { type: String, required: true }, 
     showTime: { type: String, required: true }, 
     seats: [String],
+    hasCombo: { type: Boolean, default: false },
     bookerName: { type: String, default: '' },
     bookerPhone: { type: String, default: '' },
     bookerEmail: { type: String, default: '' },

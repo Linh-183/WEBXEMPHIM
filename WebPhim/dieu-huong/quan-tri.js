@@ -5,6 +5,7 @@ const router = express.Router();
 const Movie = require('../models/Movie');
 const User = require('../models/User'); 
 const Ticket = require('../models/Ticket'); 
+const FoodOrder = require('../models/FoodOrder'); 
 const Voucher = require('../models/Voucher');
 const FoodCombo = require('../models/FoodCombo');
 const Cinema = require('../models/Cinema');
@@ -126,10 +127,14 @@ router.get('/', async (req, res) => {
         const dateMatch = isFiltered ? { createdAt: { $gte: start, $lte: end } } : {};
         const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
 
-        const [summaryAgg, topMoviesAgg, cinemaAgg, sevenDayAgg] = await Promise.all([
+        const [summaryAgg, foodSummaryAgg, topMoviesAgg, cinemaAgg, sevenDayAgg] = await Promise.all([
             Ticket.aggregate([
                 { $match: dateMatch },
                 { $group: { _id: null, totalTickets: { $sum: { $size: { $ifNull: ['$seats', []] } } }, revenue: { $sum: { $ifNull: ['$totalPrice', 0] } } } }
+            ]),
+            FoodOrder.aggregate([
+                { $match: dateMatch },
+                { $group: { _id: null, revenue: { $sum: { $ifNull: ['$totalPrice', 0] } } } }
             ]),
             Ticket.aggregate([
                 { $match: { ...dateMatch, movie: { $ne: null } } },
@@ -154,7 +159,7 @@ router.get('/', async (req, res) => {
         ]);
 
         const totalTickets = summaryAgg[0]?.totalTickets || 0;
-        const revenueNumber = summaryAgg[0]?.revenue || 0;
+        const revenueNumber = (summaryAgg[0]?.revenue || 0) + (foodSummaryAgg[0]?.revenue || 0);
 
         // 4. TOP PHIM BÁN CHẠY
         const topMovieIds = topMoviesAgg.map(x => x._id);
@@ -588,10 +593,15 @@ router.get('/bao-cao', async (req, res) => {
     try {
         const range = parseVnDateRange(req.query.filter || 'all', req.query.fromDate, req.query.toDate);
         const ticketMatch = range.isFiltered ? { createdAt: { $gte: range.start, $lte: range.end } } : {};
-        const [tickets, movies] = await Promise.all([
+        const [movieTickets, foodOrders, movies] = await Promise.all([
             Ticket.find(ticketMatch).populate('movie', 'title').lean(),
+            FoodOrder.find(ticketMatch).lean(),
             Movie.find().lean()
         ]);
+        const tickets = [
+            ...movieTickets,
+            ...foodOrders.map(f => ({ ...f, orderType: 'concession', movie: null, seats: [], comboTotal: f.totalPrice || 0 }))
+        ];
 
         const totalRevenue = tickets.reduce((sum, t) => sum + getTicketRevenue(t), 0);
         const totalFnb = tickets.reduce((sum, t) => {
@@ -675,15 +685,23 @@ router.get('/bao-cao', async (req, res) => {
 // 2. Quản lý Giao dịch & Đơn vé (Dữ liệu thời gian thực từ MongoDB)
 router.get('/giao-dich', async (req, res) => {
     try {
-        const tickets = await Ticket.find()
-            .sort({ _id: -1 })
-            .populate('movie')
-            .populate('user')
-            .lean();
+        const [movieTickets, foodOrders] = await Promise.all([
+            Ticket.find().sort({ _id: -1 }).populate('movie').populate('user').lean(),
+            FoodOrder.find().sort({ _id: -1 }).populate('user').lean()
+        ]);
+        const normalizedFoods = foodOrders.map(f => ({
+            ...f,
+            orderType: 'concession',
+            movie: null,
+            showDate: f.pickupDate,
+            showTime: 'Fast-Track',
+            seats: ['Quầy F&B']
+        }));
+        const tickets = [...movieTickets, ...normalizedFoods].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
         const todayYmd = getTodayVnYmd();
         const customerSet = new Set();
         tickets.forEach(t => {
-            customerSet.add((t.user && t.user.hoTen) ? t.user.hoTen : 'Khách vãng lai');
+            customerSet.add(t.bookerName || (t.user && t.user.hoTen) || 'Khách vãng lai');
         });
         const customerNames = Array.from(customerSet).sort((a, b) => a.localeCompare(b, 'vi'));
         res.render('admin-quanlygiaodich', {
@@ -701,8 +719,11 @@ router.get('/giao-dich', async (req, res) => {
 // Xóa giao dịch / Hủy vé (Cho phép Admin dọn dẹp các đơn vé thử nghiệm hoặc hoàn hủy)
 router.post('/giao-dich/xoa/:id', async (req, res) => {
     try {
-        await Ticket.findByIdAndDelete(req.params.id);
-        res.redirect('/admin/giao-dich?success=' + encodeURIComponent('Đã xóa đơn vé giao dịch thành công!'));
+        const deleted = await Ticket.findByIdAndDelete(req.params.id);
+        if (!deleted) {
+            await FoodOrder.findByIdAndDelete(req.params.id);
+        }
+        res.redirect('/admin/giao-dich?success=' + encodeURIComponent('Đã xóa đơn giao dịch thành công!'));
     } catch (error) {
         console.error("Lỗi xóa đơn vé:", error);
         res.redirect('/admin/giao-dich?error=' + encodeURIComponent('Lỗi khi xóa đơn vé: ' + error.message));

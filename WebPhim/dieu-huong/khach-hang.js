@@ -7,7 +7,8 @@ const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const Movie = require('../models/Movie');
 const User = require('../models/User'); 
-const Ticket = require('../models/Ticket'); 
+const Ticket = require('../models/Ticket');
+const FoodOrder = require('../models/FoodOrder'); 
 const Voucher = require('../models/Voucher');
 const FoodCombo = require('../models/FoodCombo');
 const SeatLock = require('../models/SeatLock');
@@ -408,7 +409,12 @@ router.post('/tai-khoan/ve-cua-toi/xoa/:id', checkLogin, async (req, res) => {
         if (!isValidObjectId(req.params.id)) {
             return res.redirect('/tai-khoan/ve-cua-toi');
         }
-        const ticket = await Ticket.findById(req.params.id).populate('movie');
+        let ticket = await Ticket.findById(req.params.id).populate('movie');
+        let isFoodOrder = false;
+        if (!ticket) {
+            ticket = await FoodOrder.findById(req.params.id);
+            isFoodOrder = Boolean(ticket);
+        }
         if (!ticket) return res.redirect('/tai-khoan/ve-cua-toi');
         
         // Chỉ chính chủ tài khoản mua vé hoặc Admin mới có quyền xóa
@@ -418,14 +424,16 @@ router.post('/tai-khoan/ve-cua-toi/xoa/:id', checkLogin, async (req, res) => {
             return res.redirect('/tai-khoan/ve-cua-toi?error=unauthorized');
         }
         
-        const today = new Date(); today.setHours(0, 0, 0, 0); 
-        const showDate = new Date(ticket.showDate); showDate.setHours(0, 0, 0, 0);
-        
-        if (ticket.movie && showDate > today) {
-            return res.redirect('/tai-khoan/ve-cua-toi?error=active_showtime');
+        if (!isFoodOrder) {
+            const today = new Date(); today.setHours(0, 0, 0, 0); 
+            const showDate = new Date(ticket.showDate); showDate.setHours(0, 0, 0, 0);
+            if (ticket.movie && showDate > today) {
+                return res.redirect('/tai-khoan/ve-cua-toi?error=active_showtime');
+            }
+            await Ticket.findByIdAndDelete(req.params.id);
+        } else {
+            await FoodOrder.findByIdAndDelete(req.params.id);
         }
-        
-        await Ticket.findByIdAndDelete(req.params.id);
         res.redirect('/tai-khoan/ve-cua-toi?success=' + encodeURIComponent('Đã xóa vé khỏi lịch sử thành công.'));
     } catch (error) { 
         res.redirect('/tai-khoan/ve-cua-toi?error=' + encodeURIComponent(error.message)); 
@@ -829,6 +837,7 @@ router.post('/xac-nhan-thanh-toan', checkLogin, async (req, res, next) => {
                 showDate: showDate || new Date().toISOString().split('T')[0],
                 showTime: showTime || '19:30',
                 seats: seatList,
+                hasCombo: Boolean(comboDetails && comboDetails.trim()),
                 bookerName: (userInDb && userInDb.hoTen) || (req.session.user && req.session.user.hoTen) || '',
                 bookerPhone: (userInDb && userInDb.soDienThoai) || (req.session.user && req.session.user.soDienThoai) || '',
                 bookerEmail: (userInDb && userInDb.email) || (req.session.user && req.session.user.email) || '',
@@ -902,9 +911,22 @@ router.get(['/ve/:id', '/ve-dien-tu/:id'], checkLogin, async (req, res, next) =>
         if (!isValidObjectId(req.params.id)) {
             return res.status(404).render('404', { title: '404 — Không Tìm Thấy Vé' });
         }
-        const ticket = await Ticket.findById(req.params.id).populate('movie').populate('user');
+        let ticket = await Ticket.findById(req.params.id).populate('movie').populate('user');
         if (!ticket) {
-            return res.status(404).render('404', { title: '404 — Không Tìm Thấy Vé' });
+            const foodOrder = await FoodOrder.findById(req.params.id).populate('user').lean();
+            if (!foodOrder) {
+                return res.status(404).render('404', { title: '404 — Không Tìm Thấy Vé' });
+            }
+            ticket = {
+                ...foodOrder,
+                orderType: 'concession',
+                movie: null,
+                movieTitle: 'Đơn Bắp Nước F&B',
+                room: 'Quầy F&B',
+                showDate: foodOrder.pickupDate,
+                showTime: 'Fast-Track',
+                seats: ['Quầy F&B']
+            };
         }
         // Kiểm tra quyền: Chỉ chính chủ mua vé hoặc Admin mới xem được vé điện tử
         const isOwner = ticket.user && ticket.user._id.toString() === req.session.user._id.toString();
@@ -1654,21 +1676,14 @@ router.post('/api/dat-bap-nuoc', async (req, res) => {
         const total = Math.max(0, origPrice - discount);
 
         const fbUser = userId ? await User.findById(userId).select('hoTen soDienThoai email').lean().catch(() => null) : null;
-        const savedTicket = await new Ticket({
-            orderType: 'concession',
+        const savedTicket = await new FoodOrder({
             user: userId,
-            movie: null,
-            movieTitle: 'Đơn Bắp Nước F&B',
-            cinema: currentCinema,
-            room: 'Quầy F&B',
-            showDate: new Date().toISOString().split('T')[0],
-            showTime: 'Fast-Track',
-            seats: ['Quầy F&B'],
             bookerName: (fbUser && fbUser.hoTen) || (req.session.user && req.session.user.hoTen) || '',
             bookerPhone: (fbUser && fbUser.soDienThoai) || (req.session.user && req.session.user.soDienThoai) || '',
             bookerEmail: (fbUser && fbUser.email) || (req.session.user && req.session.user.email) || '',
+            cinema: currentCinema,
+            pickupDate: new Date().toISOString().split('T')[0],
             comboDetails: comboDetails || 'Combo Bắp Nước Online',
-            comboTotal: origPrice,
             originalPrice: origPrice,
             discountAmount: discount,
             voucherCode: validVoucherCode,
@@ -1720,8 +1735,21 @@ router.get('/uu-dai', (req, res) => res.redirect('/khuyen-mai'));
 router.get('/tai-khoan', checkLogin, (req, res) => res.redirect('/tai-khoan/thong-tin'));
 router.get('/tai-khoan/ve-cua-toi', checkLogin, async (req, res) => {
     try { 
+        const [movieTickets, foodOrders] = await Promise.all([
+            Ticket.find({ user: req.session.user._id }).populate('movie').sort({ _id: -1 }).lean(),
+            FoodOrder.find({ user: req.session.user._id }).sort({ _id: -1 }).lean()
+        ]);
+        const normalizedFoods = foodOrders.map(f => ({
+            ...f,
+            orderType: 'concession',
+            movie: null,
+            showDate: f.pickupDate,
+            showTime: 'Fast-Track',
+            seats: ['Quầy F&B']
+        }));
+        const tickets = [...movieTickets, ...normalizedFoods].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
         res.render('lichsudatve', { 
-            tickets: await Ticket.find({ user: req.session.user._id }).populate('movie').sort({ _id: -1 }),
+            tickets,
             user: req.session.user || null
         }); 
     } catch (error) { 
